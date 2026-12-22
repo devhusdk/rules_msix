@@ -1,0 +1,24 @@
+package(default_visibility = ["//:__subpackages__"])
+
+exports_files([
+    "MODULE.bazel",
+    "fixtures/NOTICE.txt",
+    "fixtures/greeting.txt",
+    "fixtures/logo.png",
+])
+
+[
+    platform(
+        name = "{}_{}".format(os, cpu),
+        constraint_values = [
+            "@platforms//cpu:" + cpu,
+            "@platforms//os:" + os,
+        ],
+    )
+    for os, cpu in [
+        ("linux", "riscv64"),
+        ("windows", "aarch64"),
+        ("windows", "x86_32"),
+        ("windows", "x86_64"),
+    ]
+]
