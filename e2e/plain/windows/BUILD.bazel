@@ -1,0 +1,150 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_powershell//powershell:defs.bzl", "pwsh_library", "pwsh_test")
+load(":tools.bzl", "executor_test", "toolchain_files")
+
+package(default_testonly = True)
+
+_WINDOWS = ["@platforms//os:windows"]
+
+pwsh_library(
+    name = "msix_testing",
+    srcs = ["MsixTesting/MsixTesting.psm1"],
+    deps = ["@rules_powershell//powershell/runfiles"],
+)
+
+executor_test(
+    name = "executor_test",
+    size = "small",
+    arch = select({
+        "@platforms//cpu:aarch64": "arm64",
+        "//conditions:default": "x64",
+    }),
+    target_compatible_with = _WINDOWS,
+    target_under_test = "//app",
+)
+
+[
+    toolchain_files(
+        name = "tools_" + arch,
+        target_compatible_with = _WINDOWS,
+        toolchain = "@msix_tools_archive//:" + arch,
+    )
+    for arch in [
+        "arm64",
+        "x64",
+    ]
+]
+
+pwsh_test(
+    name = "tools_test",
+    size = "small",
+    srcs = ["tools_test.ps1"],
+    data = [
+        ":tools_arm64",
+        ":tools_x64",
+    ],
+    env = {
+        "TOOLS_ARM64": "$(rlocationpaths :tools_arm64)",
+        "TOOLS_X64": "$(rlocationpaths :tools_x64)",
+    },
+    target_compatible_with = _WINDOWS,
+    deps = [":msix_testing"],
+)
+
+pwsh_test(
+    name = "inspect_test",
+    size = "small",
+    srcs = ["inspect_test.ps1"],
+    data = [
+        "//app",
+        "//app:app_arm64",
+        "//app:app_probe",
+    ],
+    env = {
+        "APP": "$(rlocationpaths //app)",
+        "APP_ARM64": "$(rlocationpaths //app:app_arm64)",
+        "APP_PROBE": "$(rlocationpaths //app:app_probe)",
+    } | select({
+        "@platforms//cpu:aarch64": {"NATIVE_ARCH": "arm64"},
+        "//conditions:default": {"NATIVE_ARCH": "x64"},
+    }),
+    target_compatible_with = _WINDOWS,
+    deps = [":msix_testing"],
+)
+
+cc_binary(
+    name = "argv_signtool",
+    srcs = ["argv_signtool.c"],
+    features = ["treat_warnings_as_errors"],
+    linkopts = [
+        "-DEFAULTLIB:crypt32.lib",
+        "-DEFAULTLIB:shell32.lib",
+    ],
+    target_compatible_with = _WINDOWS,
+)
+
+_SIGN_DATA = [
+    "//app",
+    "@devhus_rules_msix//msix/private:sign.ps1",
+    "@devhus_rules_msix//msix/private:signtool",
+]
+
+_SIGN_ENV = {
+    "MSIX_PACKAGE": "$(rlocationpaths //app)",
+    "MSIX_SIGNTOOL": "$(rlocationpaths @devhus_rules_msix//msix/private:signtool)",
+    "SIGN": "$(rlocationpath @devhus_rules_msix//msix/private:sign.ps1)",
+}
+
+[
+    pwsh_test(
+        name = name,
+        srcs = [name + ".ps1"],
+        data = _SIGN_DATA,
+        env = _SIGN_ENV,
+        target_compatible_with = _WINDOWS,
+        deps = [":msix_testing"],
+    )
+    for name in [
+        "sign_options_test",
+        "sign_refusal_test",
+    ]
+]
+
+pwsh_test(
+    name = "sign_test",
+    srcs = ["sign_test.ps1"],
+    data = _SIGN_DATA + [
+        ":argv_signtool",
+        "//app:app_arm64",
+    ],
+    env = _SIGN_ENV | {
+        "APP_ARM64": "$(rlocationpaths //app:app_arm64)",
+        "ARGV_SIGNTOOL": "$(rlocationpaths :argv_signtool)",
+    },
+    target_compatible_with = _WINDOWS,
+    deps = [":msix_testing"],
+)
+
+[
+    pwsh_test(
+        name = "install_" + case + "_test",
+        srcs = ["install_test.ps1"],
+        data = _SIGN_DATA + ([] if package == "//app" else [package]),
+        env = _SIGN_ENV | {
+            "INSTALL_CASE": case,
+            "MSIX_PACKAGE": "$(rlocationpaths " + package + ")",
+        },
+        tags = [
+            "manual",
+            "resources:msix_package_store:1",
+        ],
+        target_compatible_with = _WINDOWS,
+        deps = [":msix_testing"],
+    )
+    for case, package in {
+        "native": "//app",
+        "noresource": "//app:app_noresource",
+        "probe": "//app:app_probe",
+        "untrusted": "//app",
+    }.items()
+]

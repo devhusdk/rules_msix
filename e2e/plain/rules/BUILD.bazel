@@ -8,7 +8,6 @@ load(
     "arch_on_x64_test",
     "gate",
     "gate_on_linux_test",
-    "gate_unaccepted_test",
     "gate_with_tools_test",
     "gate_without_tools_test",
     "package_fixture",
@@ -16,7 +15,6 @@ load(
     "package_on_x64_test",
     "runfiles_test",
     "sign_test",
-    "unaccepted_failure_test",
     "x86_32_failure_test",
 )
 load(":stub.bzl", "stub", "stub_msix_tools")
@@ -221,18 +219,6 @@ x86_32_failure_test(
     target_under_test = ":package",
 )
 
-[
-    unaccepted_failure_test(
-        name = name + "_unaccepted_failure_test",
-        size = "small",
-        target_under_test = target,
-    )
-    for name, target in {
-        "package": ":package",
-        "signtool": "@devhus_rules_msix//msix/private:signtool",
-    }.items()
-]
-
 msix_sign(
     name = "sign",
     data = ["//:fixtures/greeting.txt"],
@@ -287,19 +273,6 @@ sign_test(
 [
     gate_with_tools_test(
         name = rule + "_gate_with_tools_test",
-        size = "small",
-        incompatible = False,
-        target_under_test = rule + "_gate",
-    )
-    for rule in [
-        "package",
-        "sign",
-    ]
-]
-
-[
-    gate_unaccepted_test(
-        name = rule + "_gate_unaccepted_test",
         size = "small",
         incompatible = False,
         target_under_test = rule + "_gate",

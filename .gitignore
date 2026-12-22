@@ -1,5 +1,5 @@
 /bazel-*
 /*/bazel-*
-/e2e/plain/bazel-*
+/e2e/*/bazel-*
 MODULE.bazel.lock
 user.bazelrc

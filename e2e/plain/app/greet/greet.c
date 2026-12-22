@@ -1,0 +1,3 @@
+#include "app/greet/greet.h"
+
+const char *greet_line(void) { return "greeting from greet.dll"; }
