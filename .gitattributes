@@ -1,8 +1,10 @@
 * text=auto eol=lf
 /.github export-ignore
 /e2e/plain export-ignore
+/.bazelversion export-ignore
 /.dx export-ignore
 /BUILD.bazel export-ignore
 /MODULE.bazel.lock export-ignore
 /dx.toml export-ignore
 /third_party/rules_dx export-ignore
+/tests export-ignore
