@@ -39,12 +39,13 @@ jobs:
         runner: [ubuntu-latest, windows-latest, windows-11-arm]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: e2e/plain
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: bazel-contrib/setup-bazel@104e3eea9447cdaa4b00d0fb46191a3985d26ab3 # v0.19.1
       - run: bazel test --keep_going //...
+        working-directory: e2e/unaccepted
+      - run: bazel test --keep_going //...
+        if: ${{ !cancelled() }}
+        working-directory: e2e/plain

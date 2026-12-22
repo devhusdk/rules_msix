@@ -1,25 +1,24 @@
-"""Analysis tests of the MSIX rules, against fake tools or the unaccepted ones this module registers."""
+"""Analysis tests of the MSIX rules, against fake tools."""
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load("@devhus_rules_msix//msix:defs.bzl", "MsixInfo", "msix_package")
 
-visibility("private")
+visibility(["//windows"])
 
 _WINDOWS_ARM64 = "//:windows_aarch64"
 
 _WINDOWS_X64 = "//:windows_x86_64"
 
-_FAKE_SHELLS = [
+_FAKE_TOOLCHAINS = [
+    "//rules:fake_msix_toolchain",
     "//rules:fake_pwsh_toolchain",
     "//rules:fake_sh_toolchain",
 ]
 
-_FAKE_TOOLS = "//rules:fake_msix_toolchain"
-
-def _settings(platform, toolchains = _FAKE_SHELLS + [_FAKE_TOOLS]):
+def _settings(platform):
     return {
         "//command_line_option:extra_execution_platforms": [str(Label(_WINDOWS_X64))],
-        "//command_line_option:extra_toolchains": [str(Label(toolchain)) for toolchain in toolchains],
+        "//command_line_option:extra_toolchains": [str(Label(toolchain)) for toolchain in _FAKE_TOOLCHAINS],
         "//command_line_option:platforms": str(Label(platform)),
     }
 
@@ -43,30 +42,6 @@ failure_test = _failure_test(_settings(_WINDOWS_X64))
 
 x86_32_failure_test = _failure_test(_settings("//:windows_x86_32"))
 
-_UNACCEPTED_BEFORE_HASH = """: the Windows SDK Build Tools license terms are not accepted; read https://aka.ms/WinSDKLicenseURL and accept by adding to the root MODULE.bazel, which also needs a bazel_dep on devhus_rules_msix:
-
-msix = use_extension("@devhus_rules_msix//msix:extensions.bzl", "msix")
-msix.accept_license(terms_sha256 = \""""
-
-_HASH_LENGTH = 64
-
-def _unaccepted_impl(ctx):
-    env = analysistest.begin(ctx)
-    target = analysistest.target_under_test(env)
-    messages = [cause.message for cause in target[AnalysisFailureInfo].causes.to_list()]
-    asserts.equals(env, 1, len(messages))
-    label, _, rest = messages[0].partition(_UNACCEPTED_BEFORE_HASH)
-    asserts.true(env, label.endswith(str(target.label)), messages[0])
-    asserts.equals(env, _HASH_LENGTH, len(rest.partition('"')[0]), messages[0])
-    asserts.equals(env, ")", rest.partition('"')[2].strip(), messages[0])
-    return analysistest.end(env)
-
-unaccepted_failure_test = analysistest.make(
-    _unaccepted_impl,
-    config_settings = _settings(_WINDOWS_X64, _FAKE_SHELLS),
-    expect_failure = True,
-)
-
 def package_fixture(name, **kwargs):
     """Declares a package that only the analysis tests build."""
     msix_package(**({
@@ -80,7 +55,7 @@ def package_fixture(name, **kwargs):
         "version": "1.0.0.0",
     } | kwargs))
 
-def _pack_action(env):
+def pack_action(env):
     """Returns the packaging action and its decoded request."""
     actions = analysistest.target_actions(env)
     pack = [action for action in actions if action.mnemonic == "MsixPackage"][0]
@@ -89,7 +64,7 @@ def _pack_action(env):
 
 def _package_impl(ctx):
     env = analysistest.begin(ctx)
-    pack, request = _pack_action(env)
+    pack, request = pack_action(env)
     asserts.equals(env, "pwsh.exe", pack.argv[0].split("/")[-1])
     asserts.equals(env, "pack.ps1", pack.argv[-2].split("/")[-1])
     asserts.equals(env, None, pack.env.get("PATH"))
@@ -129,7 +104,7 @@ package_on_arm64_test = _package_test(_WINDOWS_ARM64)
 
 def _arch_impl(ctx):
     env = analysistest.begin(ctx)
-    _, request = _pack_action(env)
+    _, request = pack_action(env)
     asserts.equals(env, ctx.attr.arch, request["arch"])
     return analysistest.end(env)
 
@@ -146,7 +121,7 @@ arch_on_arm64_test = _arch_test(_WINDOWS_ARM64)
 
 def _runfiles_impl(ctx):
     env = analysistest.begin(ctx)
-    _, request = _pack_action(env)
+    _, request = pack_action(env)
     libs = {file["dest"]: file["src"].split("/bin/")[-1] for file in request["files"] if file["kind"] == "lib"}
     asserts.equals(env, ctx.attr.expected, libs)
     return analysistest.end(env)
@@ -159,7 +134,7 @@ runfiles_test = analysistest.make(
 
 def _files_impl(ctx):
     env = analysistest.begin(ctx)
-    _, request = _pack_action(env)
+    _, request = pack_action(env)
     asserts.equals(env, ctx.attr.expected, sorted([file["dest"] for file in request["files"] if file["kind"] == ctx.attr.kind]))
     return analysistest.end(env)
 
@@ -232,5 +207,3 @@ gate_without_tools_test = _gate_test(_settings(_WINDOWS_X64) | {
 })
 
 gate_with_tools_test = _gate_test(_settings(_WINDOWS_X64))
-
-gate_unaccepted_test = _gate_test(_settings(_WINDOWS_X64, _FAKE_SHELLS))

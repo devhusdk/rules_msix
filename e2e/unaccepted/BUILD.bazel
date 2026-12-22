@@ -1,0 +1,84 @@
+load("@devhus_rules_msix//msix:defs.bzl", "msix_package", "msix_sign")
+load("@rules_powershell//powershell:pwsh_toolchain.bzl", "pwsh_toolchain")
+load(":tests.bzl", "gate", "license_error_test", "open_gate_test", "stub")
+
+platform(
+    name = "windows_x86_64",
+    constraint_values = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:windows",
+    ],
+)
+
+[
+    stub(name = name)
+    for name in [
+        "app.exe",
+        "logo.png",
+        "pwsh.exe",
+    ]
+]
+
+pwsh_toolchain(
+    name = "fake_pwsh",
+    pwsh = ":pwsh.exe",
+)
+
+toolchain(
+    name = "fake_pwsh_toolchain",
+    target_compatible_with = ["@platforms//os:windows"],
+    toolchain = ":fake_pwsh",
+    toolchain_type = "@rules_powershell//powershell:toolchain_type",
+)
+
+msix_package(
+    name = "package",
+    binary = ":app.exe",
+    identity_name = "Example.App",
+    logo = ":logo.png",
+    notice = ["MODULE.bazel"],
+    publisher = "CN=Example",
+    tags = ["manual"],
+    version = "1.0.0.0",
+)
+
+msix_sign(
+    name = "sign",
+    package = ":package",
+    tags = ["manual"],
+)
+
+[
+    license_error_test(
+        name = name + "_license_error_test",
+        size = "small",
+        target_under_test = target,
+    )
+    for name, target in {
+        "package": ":package",
+        "signtool": "@devhus_rules_msix//msix/private:signtool",
+    }.items()
+]
+
+[
+    gate(
+        name = rule + "_gate",
+        target = rule,
+    )
+    for rule in [
+        "package",
+        "sign",
+    ]
+]
+
+[
+    open_gate_test(
+        name = rule + "_gate_test",
+        size = "small",
+        target_under_test = rule + "_gate",
+    )
+    for rule in [
+        "package",
+        "sign",
+    ]
+]
