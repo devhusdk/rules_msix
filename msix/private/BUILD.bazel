@@ -1,0 +1,16 @@
+load(":toolchain.bzl", "WINDOWS_WITH_TOOLS", "msix_signtool")
+
+exports_files(
+    [
+        "pack.ps1",
+        "sign.ps1",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+msix_signtool(
+    name = "signtool",
+    tags = ["manual"],
+    target_compatible_with = WINDOWS_WITH_TOOLS,
+    visibility = ["//visibility:public"],
+)

@@ -1,0 +1,29 @@
+load("@rules_powershell//powershell:defs.bzl", "pwsh_binary", "pwsh_test")
+load(":describe.bzl", "describe_powershell")
+
+describe_powershell(
+    name = "description",
+    script = "describe.ps1",
+)
+
+pwsh_binary(
+    name = "echo_arguments",
+    srcs = ["echo_arguments.ps1"],
+)
+
+pwsh_test(
+    name = "powershell_test",
+    size = "small",
+    srcs = ["powershell_test.ps1"],
+    data = [
+        ":description",
+        ":echo_arguments",
+        "@rules_powershell//powershell:defs.bzl",
+    ],
+    env = {
+        "DESCRIPTION": "$(rlocationpath :description)",
+        "ECHO_ARGUMENTS": "$(rlocationpath :echo_arguments)",
+        "EXTERNAL_FILE": "$(rlocationpath @rules_powershell//powershell:defs.bzl)",
+    },
+    deps = ["@rules_powershell//powershell/runfiles"],
+)

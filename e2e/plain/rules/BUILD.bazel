@@ -1,0 +1,311 @@
+load("@devhus_rules_msix//msix:defs.bzl", "msix_sign")
+load("@rules_powershell//powershell:pwsh_toolchain.bzl", "pwsh_toolchain")
+load("@rules_shell//shell/toolchains:sh_toolchain.bzl", "sh_toolchain")
+load(":cases.bzl", "failure_tests", "files_tests")
+load(
+    ":rule_tests.bzl",
+    "arch_on_arm64_test",
+    "arch_on_x64_test",
+    "gate",
+    "gate_on_linux_test",
+    "gate_unaccepted_test",
+    "gate_with_tools_test",
+    "gate_without_tools_test",
+    "package_fixture",
+    "package_on_arm64_test",
+    "package_on_x64_test",
+    "runfiles_test",
+    "sign_test",
+    "unaccepted_failure_test",
+    "x86_32_failure_test",
+)
+load(":stub.bzl", "stub", "stub_msix_tools")
+
+stub(
+    name = "fake_pwsh",
+    out = "pwsh.exe",
+)
+
+pwsh_toolchain(
+    name = "fake_pwsh_impl",
+    pwsh = ":fake_pwsh",
+)
+
+toolchain(
+    name = "fake_pwsh_toolchain",
+    target_compatible_with = ["@platforms//os:windows"],
+    toolchain = ":fake_pwsh_impl",
+    toolchain_type = "@rules_powershell//powershell:toolchain_type",
+)
+
+stub(
+    name = "fake_launcher",
+    out = "launcher.exe",
+)
+
+sh_toolchain(
+    name = "fake_sh_impl",
+    launcher = ":fake_launcher",
+    launcher_maker = ":fake_launcher",
+    path = "C:/fake/bash.exe",
+)
+
+toolchain(
+    name = "fake_sh_toolchain",
+    target_compatible_with = ["@platforms//os:windows"],
+    toolchain = ":fake_sh_impl",
+    toolchain_type = "@rules_shell//shell:toolchain_type",
+)
+
+stub(
+    name = "fake_makeappx",
+    out = "makeappx.exe",
+)
+
+stub(
+    name = "fake_signtool",
+    out = "signtool.exe",
+)
+
+stub_msix_tools(
+    name = "fake_msix_tools",
+    makeappx = ":fake_makeappx",
+    signtool = ":fake_signtool",
+)
+
+toolchain(
+    name = "fake_msix_toolchain",
+    exec_compatible_with = ["@platforms//os:windows"],
+    toolchain = ":fake_msix_tools",
+    toolchain_type = "@devhus_rules_msix//msix:toolchain_type",
+)
+
+stub(
+    name = "app",
+    out = "app.exe",
+    data = [":library"],
+)
+
+stub(
+    name = "library",
+    out = "library.dll",
+)
+
+stub(
+    name = "other_library",
+    out = "other/library.dll",
+)
+
+stub(
+    name = "plugin",
+    out = "plugin.dll",
+)
+
+stub(
+    name = "app_with_other_library",
+    out = "other_app.exe",
+    data = [":other_library"],
+)
+
+stub(
+    name = "app_beside_first",
+    out = "beside_first.exe",
+    data = [
+        ":library",
+        ":other_library",
+    ],
+)
+
+stub(
+    name = "app_beside_last",
+    out = "beside_last.exe",
+    data = [
+        ":library",
+        ":other_library",
+    ],
+)
+
+stub(
+    name = "text",
+    out = "text.txt",
+)
+
+stub(
+    name = "other_notice",
+    out = "other/notice.txt",
+)
+
+filegroup(
+    name = "greeting_group",
+    srcs = ["//:fixtures/greeting.txt"],
+)
+
+package_fixture(
+    name = "package",
+    data = ["//:fixtures/greeting.txt"],
+    libs = [":library"],
+)
+
+package_on_x64_test(
+    name = "x64_package_test",
+    size = "small",
+    arch = "x64",
+    target_under_test = ":package",
+)
+
+package_on_arm64_test(
+    name = "arm64_package_test",
+    size = "small",
+    arch = "arm64",
+    target_under_test = ":package",
+)
+
+package_fixture(
+    name = "package_for_arm64",
+    platforms = ["//:windows_aarch64"],
+)
+
+package_fixture(
+    name = "package_for_x64",
+    platforms = ["//:windows_x86_64"],
+)
+
+arch_on_x64_test(
+    name = "platforms_over_x64_test",
+    size = "small",
+    arch = "arm64",
+    target_under_test = ":package_for_arm64",
+)
+
+arch_on_arm64_test(
+    name = "platforms_over_arm64_test",
+    size = "small",
+    arch = "x64",
+    target_under_test = ":package_for_x64",
+)
+
+[
+    package_fixture(
+        name = binary + "_package",
+        binary = binary,
+    )
+    for binary in [
+        "app_beside_first",
+        "app_beside_last",
+        "app_with_other_library",
+    ]
+]
+
+[
+    runfiles_test(
+        name = binary + "_runfiles_test",
+        size = "small",
+        expected = {"library.dll": source},
+        target_under_test = binary + "_package",
+    )
+    for binary, source in {
+        "app_beside_first": "rules/library.dll",
+        "app_beside_last": "rules/library.dll",
+        "app_with_other_library": "rules/other/library.dll",
+    }.items()
+]
+
+files_tests(name = "files_tests")
+
+failure_tests(name = "failure_tests")
+
+x86_32_failure_test(
+    name = "unsupported_cpu_failure_test",
+    size = "small",
+    error = "target platform is unsupported",
+    target_under_test = ":package",
+)
+
+[
+    unaccepted_failure_test(
+        name = name + "_unaccepted_failure_test",
+        size = "small",
+        target_under_test = target,
+    )
+    for name, target in {
+        "package": ":package",
+        "signtool": "@devhus_rules_msix//msix/private:signtool",
+    }.items()
+]
+
+msix_sign(
+    name = "sign",
+    data = ["//:fixtures/greeting.txt"],
+    env = {"EXTRA": "$(rlocationpath //:fixtures/greeting.txt)"},
+    package = ":package",
+    tags = ["manual"],
+)
+
+sign_test(
+    name = "sign_test",
+    size = "small",
+    target_under_test = ":sign",
+)
+
+[
+    gate(
+        name = rule + "_gate",
+        target = rule,
+    )
+    for rule in [
+        "package",
+        "sign",
+    ]
+]
+
+[
+    gate_on_linux_test(
+        name = rule + "_gate_on_linux_test",
+        size = "small",
+        incompatible = True,
+        target_under_test = rule + "_gate",
+    )
+    for rule in [
+        "package",
+        "sign",
+    ]
+]
+
+[
+    gate_without_tools_test(
+        name = rule + "_gate_without_windows_executor_test",
+        size = "small",
+        incompatible = True,
+        target_under_test = rule + "_gate",
+    )
+    for rule in [
+        "package",
+        "sign",
+    ]
+]
+
+[
+    gate_with_tools_test(
+        name = rule + "_gate_with_tools_test",
+        size = "small",
+        incompatible = False,
+        target_under_test = rule + "_gate",
+    )
+    for rule in [
+        "package",
+        "sign",
+    ]
+]
+
+[
+    gate_unaccepted_test(
+        name = rule + "_gate_unaccepted_test",
+        size = "small",
+        incompatible = False,
+        target_under_test = rule + "_gate",
+    )
+    for rule in [
+        "package",
+        "sign",
+    ]
+]

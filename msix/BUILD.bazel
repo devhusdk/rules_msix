@@ -1,0 +1,23 @@
+load("//msix/private:toolchain.bzl", "msix_tools_flag")
+
+toolchain_type(
+    name = "toolchain_type",
+    visibility = ["//visibility:public"],
+)
+
+toolchain_type(
+    name = "unaccepted_toolchain_type",
+    visibility = ["//visibility:public"],
+)
+
+msix_tools_flag(
+    name = "tools_flag",
+    visibility = ["//visibility:private"],
+)
+
+config_setting(
+    name = "windows_without_tools",
+    constraint_values = ["@platforms//os:windows"],
+    flag_values = {":tools_flag": "false"},
+    visibility = ["//visibility:public"],
+)

@@ -1,0 +1,20 @@
+"""Bazel rules for packaging and signing Windows apps as MSIX."""
+
+module(
+    name = "devhus_rules_msix",
+    version = "0.0.0",
+    bazel_compatibility = [">=10.0.0"],
+)
+
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_powershell", version = "0.4.0")
+
+msix = use_extension("//msix:extensions.bzl", "msix")
+use_repo(msix, "msix_tools")
+
+register_toolchains("@msix_tools//:all")
+
+bazel_dep(name = "bazel_skylib", version = "1.9.2", dev_dependency = True)
+
+test_repos = use_extension("//tests:extensions.bzl", "test_repos", dev_dependency = True)
+use_repo(test_repos, "fake_msix_tools", "unfetchable_msix_tools")
