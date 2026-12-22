@@ -1,0 +1,30 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_powershell//powershell:defs.bzl", "pwsh_test")
+
+cc_binary(
+    name = "fake_makeappx",
+    testonly = True,
+    srcs = ["fake_makeappx.c"],
+    features = ["treat_warnings_as_errors"],
+)
+
+pwsh_test(
+    name = "pack_test",
+    size = "small",
+    srcs = ["pack_test.ps1"],
+    data = [
+        ":fake_makeappx",
+        "//msix/private:pack.ps1",
+        "//tests:fixtures/NOTICE.txt",
+        "//tests:fixtures/greeting.txt",
+        "//tests:fixtures/logo.png",
+    ],
+    env = {
+        "FAKE_MAKEAPPX": "$(rlocationpath :fake_makeappx)",
+        "GREETING": "$(rlocationpath //tests:fixtures/greeting.txt)",
+        "LOGO": "$(rlocationpath //tests:fixtures/logo.png)",
+        "NOTICE": "$(rlocationpath //tests:fixtures/NOTICE.txt)",
+        "PACK": "$(rlocationpath //msix/private:pack.ps1)",
+    },
+    deps = ["@rules_powershell//powershell/runfiles"],
+)

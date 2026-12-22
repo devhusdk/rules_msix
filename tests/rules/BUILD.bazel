@@ -1,0 +1,219 @@
+load("@rules_powershell//powershell:pwsh_toolchain.bzl", "pwsh_toolchain")
+load("@rules_shell//shell/toolchains:sh_toolchain.bzl", "sh_toolchain")
+load("//msix:defs.bzl", "msix_sign")
+load("//msix/private:toolchain.bzl", "WINDOWS_WITH_TOOLS")
+load(":cases.bzl", "failure_tests", "files_tests")
+load(
+    ":rule_tests.bzl",
+    "arch_on_arm64_test",
+    "arch_on_x64_test",
+    "gate",
+    "gate_on_linux_test",
+    "gate_unaccepted_test",
+    "gate_with_tools_test",
+    "gate_without_tools_test",
+    "package_fixture",
+    "package_on_arm64_test",
+    "package_on_x64_test",
+    "sign_test",
+    "unaccepted_failure_test",
+    "x86_32_failure_test",
+)
+load(":stub.bzl", "stub")
+load(":unit_tests.bzl", "unit_tests")
+
+stub(
+    name = "fake_pwsh",
+    out = "pwsh.exe",
+)
+
+pwsh_toolchain(
+    name = "fake_pwsh_impl",
+    pwsh = ":fake_pwsh",
+)
+
+toolchain(
+    name = "fake_pwsh_toolchain",
+    target_compatible_with = ["@platforms//os:windows"],
+    toolchain = ":fake_pwsh_impl",
+    toolchain_type = "@rules_powershell//powershell:toolchain_type",
+)
+
+stub(
+    name = "fake_launcher",
+    out = "launcher.exe",
+)
+
+sh_toolchain(
+    name = "fake_sh_impl",
+    launcher = ":fake_launcher",
+    launcher_maker = ":fake_launcher",
+    path = "C:/fake/bash.exe",
+)
+
+toolchain(
+    name = "fake_sh_toolchain",
+    target_compatible_with = ["@platforms//os:windows"],
+    toolchain = ":fake_sh_impl",
+    toolchain_type = "@rules_shell//shell:toolchain_type",
+)
+
+stub(
+    name = "app",
+    out = "app.exe",
+    data = [":library"],
+)
+
+stub(
+    name = "library",
+    out = "library.dll",
+)
+
+stub(
+    name = "other_library",
+    out = "other/library.dll",
+)
+
+stub(
+    name = "plugin",
+    out = "plugin.dll",
+)
+
+stub(
+    name = "app_with_other_library",
+    out = "other_app.exe",
+    data = [":other_library"],
+)
+
+stub(
+    name = "text",
+    out = "text.txt",
+)
+
+stub(
+    name = "other_notice",
+    out = "other/notice.txt",
+)
+
+filegroup(
+    name = "greeting_group",
+    srcs = ["//tests:fixtures/greeting.txt"],
+)
+
+package_fixture(
+    name = "package",
+    data = ["//tests:fixtures/greeting.txt"],
+    libs = [":library"],
+)
+
+package_on_x64_test(
+    name = "x64_package_test",
+    size = "small",
+    arch = "x64",
+    target_under_test = ":package",
+)
+
+package_on_arm64_test(
+    name = "arm64_package_test",
+    size = "small",
+    arch = "arm64",
+    target_under_test = ":package",
+)
+
+package_fixture(
+    name = "package_for_arm64",
+    platforms = ["//tests:windows_aarch64"],
+)
+
+package_fixture(
+    name = "package_for_x64",
+    platforms = ["//tests:windows_x86_64"],
+)
+
+arch_on_x64_test(
+    name = "platforms_over_x64_test",
+    size = "small",
+    arch = "arm64",
+    target_under_test = ":package_for_arm64",
+)
+
+arch_on_arm64_test(
+    name = "platforms_over_arm64_test",
+    size = "small",
+    arch = "x64",
+    target_under_test = ":package_for_x64",
+)
+
+files_tests(name = "files_tests")
+
+failure_tests(name = "failure_tests")
+
+x86_32_failure_test(
+    name = "unsupported_cpu_failure_test",
+    size = "small",
+    error = "target platform is unsupported",
+    target_under_test = ":package",
+)
+
+[
+    unaccepted_failure_test(
+        name = name + "_unaccepted_failure_test",
+        size = "small",
+        error = "license terms are not accepted",
+        target_under_test = target,
+    )
+    for name, target in {
+        "package": ":package",
+        "signtool": "//msix/private:signtool",
+    }.items()
+]
+
+msix_sign(
+    name = "sign",
+    data = ["//tests:fixtures/greeting.txt"],
+    env = {"EXTRA": "$(rlocationpath //tests:fixtures/greeting.txt)"},
+    package = ":package",
+    tags = ["manual"],
+)
+
+sign_test(
+    name = "sign_test",
+    size = "small",
+    target_under_test = ":sign",
+)
+
+gate(
+    name = "gate",
+    gate = WINDOWS_WITH_TOOLS,
+    tags = ["manual"],
+)
+
+gate_on_linux_test(
+    name = "gate_on_linux_test",
+    size = "small",
+    incompatible = True,
+    target_under_test = ":gate",
+)
+
+gate_without_tools_test(
+    name = "gate_without_windows_executor_test",
+    size = "small",
+    incompatible = True,
+    target_under_test = ":gate",
+)
+
+gate_with_tools_test(
+    name = "gate_with_tools_test",
+    size = "small",
+    incompatible = False,
+    target_under_test = ":gate",
+)
+
+gate_unaccepted_test(
+    name = "gate_unaccepted_test",
+    size = "small",
+    incompatible = False,
+    target_under_test = ":gate",
+)
+
+unit_tests(name = "unit_tests")
