@@ -1,0 +1,63 @@
+load("@devhus_rules_msix//msix:defs.bzl", "msix_package", "msix_sign")
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load(":transition.bzl", "msix_variant")
+
+package(
+    default_testonly = True,
+    default_visibility = ["//windows:__pkg__"],
+    features = [
+        "static_link_msvcrt",
+        "treat_warnings_as_errors",
+    ],
+)
+
+cc_binary(
+    name = "example",
+    srcs = ["main.c"],
+    dynamic_deps = ["//app/greet:greet_dll"],
+    target_compatible_with = ["@platforms//os:windows"],
+    deps = ["//app/greet"],
+)
+
+msix_package(
+    name = "app",
+    alias = "rules-msix-example.exe",
+    binary = ":example",
+    data = ["//:fixtures/greeting.txt"],
+    display_name = "rules_msix example",
+    identity_name = "RulesMsix.Example",
+    logo = "//:fixtures/logo.png",
+    notice = ["//:fixtures/NOTICE.txt"],
+    publisher = "CN=RulesMsixExample, O=Example",
+    version = "1.2.3.0",
+)
+
+msix_sign(
+    name = "app_sign",
+    package = ":app",
+)
+
+msix_package(
+    name = "app_noresource",
+    alias = "rules-msix-example-noresource.exe",
+    binary = ":example",
+    identity_name = "RulesMsix.NoResource",
+    logo = "//:fixtures/logo.png",
+    notice = ["//:fixtures/NOTICE.txt"],
+    publisher = "CN=RulesMsixExample, O=Example",
+    version = "1.2.3.0",
+)
+
+msix_variant(
+    name = "app_arm64",
+    src = ":app",
+    platform = "//:windows_aarch64",
+    target_compatible_with = ["@platforms//os:windows"],
+)
+
+msix_variant(
+    name = "app_probe",
+    src = ":app",
+    copts = ["-DCONSUMER_PROBE"],
+    target_compatible_with = ["@platforms//os:windows"],
+)

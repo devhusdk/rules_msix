@@ -1,3 +1,4 @@
 startup --windows_enable_symlinks
+common --local_resources=msix_package_store=1
 test --test_output=errors
 try-import %workspace%/user.bazelrc
