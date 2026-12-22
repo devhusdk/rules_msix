@@ -1,12 +1,10 @@
 load(":toolchain.bzl", "WINDOWS_WITH_TOOLS", "msix_signtool")
 
 exports_files(
-    ["pack.ps1"],
-    visibility = ["//tests:__subpackages__"],
-)
-
-exports_files(
-    ["sign.ps1"],
+    [
+        "pack.ps1",
+        "sign.ps1",
+    ],
     visibility = ["//visibility:public"],
 )
 

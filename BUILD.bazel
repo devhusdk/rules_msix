@@ -1,4 +1,0 @@
-exports_files(
-    ["README.md"],
-    visibility = ["//tests:__subpackages__"],
-)

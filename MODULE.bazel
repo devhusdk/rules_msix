@@ -15,8 +15,6 @@ use_repo(msix, "msix_tools")
 register_toolchains("@msix_tools//:all")
 
 bazel_dep(name = "bazel_skylib", version = "1.9.2", dev_dependency = True)
-bazel_dep(name = "rules_cc", version = "0.2.31", dev_dependency = True)
-bazel_dep(name = "rules_shell", version = "0.7.1", dev_dependency = True)
 
 test_repos = use_extension("//tests:extensions.bzl", "test_repos", dev_dependency = True)
 use_repo(test_repos, "fake_msix_tools", "unfetchable_msix_tools")

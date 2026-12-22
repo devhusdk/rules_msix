@@ -12,12 +12,12 @@ _PACKAGED_FILES = {
     },
     "data": {
         "attrs": {"data": [
-            "//:README.md",
-            "//tests:fixtures/greeting.txt",
+            "//:MODULE.bazel",
+            "//:fixtures/greeting.txt",
             "@rules_powershell//powershell:defs.bzl",
         ]},
         "expected": [
-            "share/README.md",
+            "share/MODULE.bazel",
             "share/defs.bzl",
             "share/fixtures/greeting.txt",
         ],
@@ -37,7 +37,7 @@ _PACKAGED_FILES = {
     "repeated_notice": {
         "attrs": {"notice": [
             ":greeting_group",
-            "//tests:fixtures/greeting.txt",
+            "//:fixtures/greeting.txt",
         ]},
         "expected": ["licenses/greeting.txt"],
         "kind": "notice",
@@ -66,7 +66,7 @@ _FAILURES = {
             ":library",
             ":other_library",
         ]},
-        "error": "libs @@//tests/rules:other_library and libs @@//tests/rules:library both provide library.dll",
+        "error": "libs @@//rules:other_library and libs @@//rules:library both provide library.dll",
     },
     "lib_not_dll": {
         "attrs": {"libs": [":text"]},
@@ -83,7 +83,7 @@ _FAILURES = {
     "notice_clash": {
         "attrs": {"notice": [
             ":other_notice",
-            "//tests:fixtures/NOTICE.txt",
+            "//:fixtures/NOTICE.txt",
         ]},
         "error": "both map to licenses/NOTICE.txt",
     },
@@ -96,12 +96,12 @@ _FAILURES = {
             "binary": ":app_with_other_library",
             "libs": [":library"],
         },
-        "error": "libs @@//tests/rules:library and runfiles @@//tests/rules:other_library both provide library.dll",
+        "error": "libs @@//rules:library and runfiles @@//rules:other_library both provide library.dll",
     },
     "two_platforms": {
         "attrs": {"platforms": [
-            "//tests:windows_aarch64",
-            "//tests:windows_x86_64",
+            "//:windows_aarch64",
+            "//:windows_x86_64",
         ]},
         "error": "platforms takes at most one platform, got 2",
     },

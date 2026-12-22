@@ -1,23 +1,42 @@
-package(default_visibility = ["//tests:__subpackages__"])
-
-exports_files([
-    "fixtures/NOTICE.txt",
-    "fixtures/greeting.txt",
-    "fixtures/logo.png",
-])
+load(":tools_tests.bzl", "toolchain_user", "tools_on_arm64_test", "tools_on_x64_test", "unfetched_tools_test")
+load(":unit_tests.bzl", "unit_tests")
 
 [
     platform(
-        name = "{}_{}".format(os, cpu),
+        name = "windows_" + cpu,
         constraint_values = [
             "@platforms//cpu:" + cpu,
-            "@platforms//os:" + os,
+            "@platforms//os:windows",
         ],
     )
-    for os, cpu in [
-        ("linux", "riscv64"),
-        ("windows", "aarch64"),
-        ("windows", "x86_32"),
-        ("windows", "x86_64"),
+    for cpu in [
+        "aarch64",
+        "x86_64",
     ]
 ]
+
+tools_on_arm64_test(
+    name = "tools_on_arm64_test",
+    size = "small",
+    arch = "arm64",
+    target_under_test = "//msix/private:signtool",
+)
+
+tools_on_x64_test(
+    name = "tools_on_x64_test",
+    size = "small",
+    arch = "x64",
+    target_under_test = "//msix/private:signtool",
+)
+
+toolchain_type(name = "unregistered_toolchain_type")
+
+toolchain_user(name = "toolchain_user")
+
+unfetched_tools_test(
+    name = "unfetched_tools_test",
+    size = "small",
+    target_under_test = ":toolchain_user",
+)
+
+unit_tests(name = "unit_tests")
