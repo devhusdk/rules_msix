@@ -103,7 +103,7 @@ def license_error(modules, terms_sha256):
     line = _ACCEPT_LICENSE.format(terms_sha256)
     if accepted:
         return "the Windows SDK Build Tools license terms changed since the root module accepted them; read " + TERMS_URL + " and re-accept by replacing its accept_license line with:\n\n" + line
-    return "the Windows SDK Build Tools license terms are not accepted; read " + TERMS_URL + " and accept by adding to the root MODULE.bazel:\n\n" + _USE_EXTENSION + line
+    return "the Windows SDK Build Tools license terms are not accepted; read " + TERMS_URL + " and accept by adding to the root MODULE.bazel, which also needs a bazel_dep on devhus_rules_msix:\n\n" + _USE_EXTENSION + line
 
 def _msix_impl(mctx):
     msix_tools(

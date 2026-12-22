@@ -2,6 +2,7 @@
 
 load("@rules_powershell//powershell:defs.bzl", "pwsh_binary")
 load(":toolchain.bzl", "WINDOWS_WITH_TOOLS")
+load(":validate.bzl", "msix_sign_errors")
 
 visibility(["//msix"])
 
@@ -23,6 +24,9 @@ def msix_sign_attrs(package, data = None, deps = None, env = None, target_compat
 
 def msix_sign(name, package, data = None, deps = None, env = None, target_compatible_with = None, **kwargs):
     """Declares a run target that signs a copy of one MSIX package."""
+    errors = msix_sign_errors(kwargs)
+    if errors:
+        fail("msix_sign " + str(native.package_relative_label(name)) + ": " + "; ".join(errors))
     pwsh_binary(
         name = name,
         **(kwargs | msix_sign_attrs(package, data, deps, env, target_compatible_with))

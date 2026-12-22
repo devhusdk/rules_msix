@@ -16,9 +16,9 @@ _FAKE_SHELLS = [
 
 _FAKE_TOOLS = "@fake_msix_tools//:all"
 
-def _settings(platform, toolchains = _FAKE_SHELLS + [_FAKE_TOOLS]):
+def _settings(platform, toolchains = _FAKE_SHELLS + [_FAKE_TOOLS], executor = _WINDOWS_X64):
     return {
-        "//command_line_option:extra_execution_platforms": [str(Label(_WINDOWS_X64))],
+        "//command_line_option:extra_execution_platforms": [str(Label(executor))],
         "//command_line_option:extra_toolchains": [str(Label(toolchain)) for toolchain in toolchains],
         "//command_line_option:platforms": str(Label(platform)),
     }
@@ -121,6 +121,42 @@ def _arch_test(platform):
 arch_on_x64_test = _arch_test(_WINDOWS_X64)
 
 arch_on_arm64_test = _arch_test(_WINDOWS_ARM64)
+
+def _executor_impl(ctx):
+    env = analysistest.begin(ctx)
+    _, request = _pack_action(env)
+    asserts.equals(env, "x64", request["arch"])
+    asserts.true(env, request["makeappx"].endswith("/arm64/makeappx.exe"), request["makeappx"])
+    return analysistest.end(env)
+
+arm64_executor_test = analysistest.make(
+    _executor_impl,
+    config_settings = _settings(_WINDOWS_X64, executor = _WINDOWS_ARM64),
+)
+
+def _runfiles_impl(ctx):
+    env = analysistest.begin(ctx)
+    _, request = _pack_action(env)
+    libs = {file["dest"]: file["src"].split("/bin/")[-1] for file in request["files"] if file["kind"] == "lib"}
+    asserts.equals(env, ctx.attr.expected, libs)
+    return analysistest.end(env)
+
+runfiles_test = analysistest.make(
+    _runfiles_impl,
+    attrs = {"expected": attr.string_dict(doc = "Packaged DLLs and the files they come from.", mandatory = True)},
+    config_settings = _settings(_WINDOWS_X64),
+)
+
+def _unfetched_impl(ctx):
+    env = analysistest.begin(ctx)
+    pwsh = analysistest.target_under_test(env)[platform_common.ToolchainInfo].pwsh
+    asserts.equals(env, "pwsh.exe", pwsh.basename)
+    return analysistest.end(env)
+
+unfetched_tools_test = analysistest.make(
+    _unfetched_impl,
+    config_settings = _settings(_WINDOWS_X64, _FAKE_SHELLS + ["@unfetchable_msix_tools//:all"]),
+)
 
 def _files_impl(ctx):
     env = analysistest.begin(ctx)

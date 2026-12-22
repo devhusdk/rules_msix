@@ -8,6 +8,12 @@ _LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 _DIGITS = "0123456789"
 
+def msix_sign_errors(attrs):
+    """Returns why msix_sign rejects these extra attributes."""
+    if "srcs" in attrs:
+        return ["srcs cannot be set, because the target runs the signing script; pass extra files in data"]
+    return []
+
 def msix_named_version_errors(attr, version):
     """Returns why the value of a version attribute is not four numbers up to 65535."""
     parts = version.split(".")

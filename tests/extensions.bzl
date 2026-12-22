@@ -14,9 +14,16 @@ def _fake_archive_impl(rctx):
 
 _fake_archive = repository_rule(implementation = _fake_archive_impl)
 
+def _unfetchable_archive_impl(_rctx):
+    fail("a build without MSIX targets fetched the MSIX tools")
+
+_unfetchable_archive = repository_rule(implementation = _unfetchable_archive_impl)
+
 def _test_repos_impl(mctx):
     msix_tools_hub(name = "fake_msix_tools")
     _fake_archive(name = "fake_msix_tools_archive")
+    msix_tools_hub(name = "unfetchable_msix_tools")
+    _unfetchable_archive(name = "unfetchable_msix_tools_archive")
     return mctx.extension_metadata(reproducible = True)
 
 test_repos = module_extension(implementation = _test_repos_impl)
