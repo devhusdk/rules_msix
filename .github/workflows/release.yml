@@ -1,0 +1,72 @@
+name: release
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of the release: v and the version in MODULE.bazel."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      name: ${{ steps.archive.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Build the source archive
+        id: archive
+        run: |
+          version="$(sed -n 's/^    version = "\(.*\)",$/\1/p' MODULE.bazel)"
+          name="rules_msix-$version"
+          git archive --format=tar.gz --prefix="$name/" --output="$RUNNER_TEMP/$name.tar.gz" HEAD
+          tar -xzf "$RUNNER_TEMP/$name.tar.gz" -C "$RUNNER_TEMP"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+      - name: Check that the tag names the version in MODULE.bazel
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          EXPECTED: ${{ steps.archive.outputs.tag }}
+          TAG: ${{ inputs.tag }}
+        run: test "$TAG" = "$EXPECTED"
+      - uses: bazel-contrib/setup-bazel@104e3eea9447cdaa4b00d0fb46191a3985d26ab3 # v0.19.1
+      - name: Test the archive the way the Bazel Central Registry does
+        working-directory: ${{ runner.temp }}/${{ steps.archive.outputs.name }}/e2e/unaccepted
+        run: bazel test //...
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archive
+          path: ${{ runner.temp }}/${{ steps.archive.outputs.name }}.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    needs: archive
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archive
+      - name: Create a draft release
+        env:
+          ARCHIVE: ${{ needs.archive.outputs.name }}.tar.gz
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release create "$TAG" "$ARCHIVE" --draft --target "$GITHUB_SHA" --title "$TAG" --generate-notes

@@ -1,0 +1,15 @@
+bcr_test_module:
+  module_path: "e2e/unaccepted"
+  matrix:
+    platform:
+      - ubuntu2204
+      - windows
+    bazel:
+      - 10.0.0rc4
+  tasks:
+    test_all:
+      name: Test the rules without Microsoft's tools
+      platform: ${{ platform }}
+      bazel: ${{ bazel }}
+      test_targets:
+        - "//..."
