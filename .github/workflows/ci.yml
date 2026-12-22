@@ -49,3 +49,7 @@ jobs:
       - run: bazel test --keep_going //...
         if: ${{ !cancelled() }}
         working-directory: e2e/plain
+      - run: ./budget.ps1
+        if: runner.os == 'Linux'
+        shell: pwsh
+        working-directory: e2e/plain
