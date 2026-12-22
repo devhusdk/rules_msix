@@ -3,3 +3,5 @@ try-import %workspace%/.dx/bazelrc
 
 startup --windows_enable_symlinks
 try-import %workspace%/user.bazelrc
+
+common --registry=https://bcr.bazel.build
