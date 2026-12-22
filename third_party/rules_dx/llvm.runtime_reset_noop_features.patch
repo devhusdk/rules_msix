@@ -1,0 +1,87 @@
+Upstream: hermeticbuild/hermetic-llvm#1071
+Why: The runtimes reset the `coverage`, `gcc_coverage_map_format`, `llvm_coverage_map_format` and `static_link_cpp_runtimes` features, which no runtime reads, so coverage builds and Qt, Rust and Swift consumers share the runtime build of other consumers (upstream: hermeticbuild/hermetic-llvm#1071; drop when a hermetic-llvm release has it)
+hermeticbuild/hermetic-llvm#1071 is stacked on hermeticbuild/hermetic-llvm#1069; this patch targets the rules_dx form of runtime_reset_test.bzl.
+
+diff --git a/tests/runtime_reset/runtime_reset_test.bzl b/tests/runtime_reset/runtime_reset_test.bzl
+--- a/tests/runtime_reset/runtime_reset_test.bzl
++++ b/tests/runtime_reset/runtime_reset_test.bzl
+@@ -41,8 +41,19 @@ stage0_bin_dir_probe = rule(
+     },
+ )
+ 
+-def _plain_impl(_settings, _attr):
++_FEATURES = "//command_line_option:features"
++
++# Features a coverage build or a Rust consumer adds, which no runtime reads.
++_CONSUMER_FEATURES = [
++    "coverage",
++    "llvm_coverage_map_format",
++    "-gcc_coverage_map_format",
++    "-static_link_cpp_runtimes",
++]
++
++def _plain_impl(settings, _attr):
+     return transition_settings(RUNTIME_RESET_SETTINGS) | {
++        _FEATURES: settings[_FEATURES],
+         "//command_line_option:allow_analysis_failures": False,
+         "//command_line_option:collect_code_coverage": False,
+         "//command_line_option:instrument_test_targets": False,
+@@ -51,8 +62,9 @@ def _plain_impl(_settings, _attr):
+         "//runtimes:linkmode": "static",
+     }
+ 
+-def _instrumented_impl(_settings, _attr):
++def _instrumented_impl(settings, _attr):
+     return transition_settings(RUNTIME_RESET_CARRIED) | {
++        _FEATURES: settings[_FEATURES] + _CONSUMER_FEATURES,
+         "//command_line_option:allow_analysis_failures": True,
+         "//command_line_option:collect_code_coverage": True,
+         "//command_line_option:instrument_test_targets": True,
+@@ -62,6 +74,7 @@ def _instrumented_impl(_settings, _attr):
+     }
+ 
+ _OUTPUTS = [
++    _FEATURES,
+     "//command_line_option:allow_analysis_failures",
+     "//command_line_option:collect_code_coverage",
+     "//command_line_option:instrument_test_targets",
+@@ -72,13 +85,13 @@ _OUTPUTS = [
+ 
+ _plain_transition = transition(
+     implementation = _plain_impl,
+-    inputs = [],
++    inputs = [_FEATURES],
+     outputs = _OUTPUTS,
+ )
+ 
+ _instrumented_transition = transition(
+     implementation = _instrumented_impl,
+-    inputs = [],
++    inputs = [_FEATURES],
+     outputs = _OUTPUTS,
+ )
+ 
+diff --git a/toolchain/runtimes/with_cfg_runtimes_common.bzl b/toolchain/runtimes/with_cfg_runtimes_common.bzl
+--- a/toolchain/runtimes/with_cfg_runtimes_common.bzl
++++ b/toolchain/runtimes/with_cfg_runtimes_common.bzl
+@@ -10,11 +10,19 @@ CXX_STDLIB_INHERITED_SANITIZERS = ["asan", "msan"]
+ # Release policy is expressed through compiler-personality features rather
+ # than user compile options. Reset it at the same runtime boundary as the
+ # user options: each runtime owns its exception, RTTI, and frame-pointer
+-# requirements independently from the final LLVM product.
++# requirements independently from the final LLVM product. The coverage
++# features are off because runtimes are never instrumented, and every runtime
++# stage links the empty @llvm//runtimes:none whether or not
++# static_link_cpp_runtimes is on, so consumers that toggle these features
++# still share each runtime. Listed in the order Bazel normalizes features to.
+ RUNTIME_RESET_FEATURES = [
++    "-coverage",
++    "-gcc_coverage_map_format",
++    "-llvm_coverage_map_format",
+     "-no_exceptions",
+     "-no_rtti",
+     "-omit_frame_pointer",
++    "-static_link_cpp_runtimes",
+ ]
+ 
+ # Settings that split the configuration of the targets reaching a runtime but

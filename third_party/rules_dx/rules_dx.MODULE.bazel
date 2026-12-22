@@ -1,0 +1,457 @@
+# Managed by dx generate: the patches rules_dx gives its users, pinned to the versions it tests.
+
+single_version_override(
+    module_name = "rules_rs",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_rs.msvc_stdlib_ntdll.patch",
+        "//third_party/rules_dx:rules_rs.stale_lock_fails.patch",
+        "//third_party/rules_dx:rules_rs.toolchain_target_settings.patch",
+        "//third_party/rules_dx:rules_rs.rust_lld_linker.patch",
+        "//third_party/rules_dx:rules_rs.wildcard_crate_annotation.patch",
+        "//third_party/rules_dx:rules_rs.workspace_member_outside_root.patch",
+        "//third_party/rules_dx:rules_rs.wasm_bindgen_ring_clang_cl.patch",
+        "//third_party/rules_dx:rules_rs.metadata_link_deps.patch",
+        "//third_party/rules_dx:rules_rs.miri_proc_macro_exec.patch",
+        "//third_party/rules_dx:rules_rs.crate_exports_macros.patch",
+        "//third_party/rules_dx:rules_rs.crate_env_export.patch",
+        "//third_party/rules_dx:rules_rs.uefi_target_constraint.patch",
+        "//third_party/rules_dx:rules_rs.bootstrap_toolchain_type.patch",
+        "//third_party/rules_dx:rules_rs.preview_tools_link_rustc_lib.patch",
+        "//third_party/rules_dx:rules_rs.sync_unwind_apple_aarch64.patch",
+        "//third_party/rules_dx:rules_rs.share_registry_spokes.patch",
+        "//third_party/rules_dx:rules_rs.registered_toolchains_lazy.patch",
+        "//third_party/rules_dx:rules_rs.patched_out_dependencies.patch",
+        "//third_party/rules_dx:rules_rs.crate_directories.patch",
+        "//third_party/rules_dx:rules_rs.crate_license_texts.patch",
+    ],
+    version = "0.2.7",
+)
+
+single_version_override(
+    module_name = "rules_cc",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_cc.feature_set_update.patch",
+        "//third_party/rules_dx:rules_cc.msvc_action_tmp.patch",
+        "//third_party/rules_dx:rules_cc.proto_info_rules_dx.patch",
+        "//third_party/rules_dx:rules_cc.plain_string_fast_path.patch",
+        "//third_party/rules_dx:rules_cc.module_map_path_mapping.patch",
+        "//third_party/rules_dx:rules_cc.toolchain_runtime_rpath.patch",
+        "//third_party/rules_dx:rules_cc.toolchain_args_convert_once.patch",
+        "//third_party/rules_dx:rules_cc.parse_headers_main_repo.patch",
+    ],
+    version = "0.2.31",
+)
+
+single_version_override(
+    module_name = "rules_cc_autoconf",
+    patch_strip = 1,
+    patches = ["//third_party/rules_dx:rules_cc_autoconf.cc_toolchain_type.patch"],
+    version = "0.39.0",
+)
+
+_DX_LLVM_PATCHES = [
+    "//third_party/rules_dx:llvm.profile_wasi.patch",
+    "//third_party/rules_dx:llvm.msvc_source_directories.patch",
+    "//third_party/rules_dx:llvm.lse_atomic_sources.patch",
+    "//third_party/rules_dx:llvm.stage0_runtime_features.patch",
+    "//third_party/rules_dx:llvm.macos_sdk_resolve_symlinks.patch",
+    "//third_party/rules_dx:llvm.msvc_fuzzer.patch",
+    "//third_party/rules_dx:llvm.msvc_coverage.patch",
+    "//third_party/rules_dx:llvm.runtime_config_reset.patch",
+    "//third_party/rules_dx:llvm.runtime_exec_configuration.patch",
+    "//third_party/rules_dx:llvm.runtime_dx_settings_reset.patch",
+    "//third_party/rules_dx:llvm.prebuilt_runtimes.patch",
+    "//third_party/rules_dx:llvm.prebuilt_runtimes_toolchain.patch",
+    "//third_party/rules_dx:llvm.glibc_crt1_runtime_configuration.patch",
+    "//third_party/rules_dx:llvm.stage0_linkmode.patch",
+    "//third_party/rules_dx:llvm.runtime_consumer_reset.patch",
+    "//third_party/rules_dx:llvm.coverage_instrumentation_filter.patch",
+    "//third_party/rules_dx:llvm.version_tags.patch",
+    "//third_party/rules_dx:llvm.runtime_consumer_os_reset.patch",
+    "//third_party/rules_dx:llvm.runtime_reset_noop_features.patch",
+    "//third_party/rules_dx:llvm.glibc_include_order.patch",
+    "//third_party/rules_dx:llvm.path_mapping_tools.patch",
+    "//third_party/rules_dx:llvm.toolchain_reset.patch",
+    "//third_party/rules_dx:llvm.mingw_import_libraries_configuration.patch",
+    "//third_party/rules_dx:llvm.consumer_path_mapping.patch",
+    "//third_party/rules_dx:llvm.prebuilt_runtimes_index_root.patch",
+    "//third_party/rules_dx:llvm.runtime_platform.patch",
+    "//third_party/rules_dx:llvm.prebuilt_runtimes_pins.patch",
+    "//third_party/rules_dx:llvm.package_metadata.patch",
+    "//third_party/rules_dx:llvm.prebuilt_runtimes_static_crt.patch",
+    "//third_party/rules_dx:llvm.runtime_consumer_debug_crt.patch",
+    "//third_party/rules_dx:llvm.with_cfg_fixed_values.patch",
+    "//third_party/rules_dx:llvm.runtime_consumer_exec_reset.patch",
+    "//third_party/rules_dx:llvm.unused_runtime_link_args.patch",
+    "//third_party/rules_dx:llvm.with_cfg_no_java_rules.patch",
+]
+
+single_version_override(
+    module_name = "llvm",
+    patch_strip = 1,
+    patches = _DX_LLVM_PATCHES,
+    version = "0.8.28",
+)
+
+single_version_override(
+    module_name = "windows_support",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:windows_support.host_tools.patch",
+        "//third_party/rules_dx:windows_support.rules_dx_hosts.patch",
+        "//third_party/rules_dx:windows_support.hostarm64_packages.patch",
+        "//third_party/rules_dx:windows_support.dx_msvc_layout.patch",
+    ],
+    version = "0.5.0",
+)
+
+single_version_override(
+    module_name = "rules_python",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_python.install_name_tool.patch",
+        "//third_party/rules_dx:rules_python.lock_extension.patch",
+        "//third_party/rules_dx:rules_python.host_independent.patch",
+        "//third_party/rules_dx:rules_python.cc_common_bzl_library.patch",
+        "//third_party/rules_dx:rules_python.registered_toolchains_lazy.patch",
+    ],
+    version = "2.5.2",
+)
+
+single_version_override(
+    module_name = "rules_go",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_go.root_sdk_toolchains.patch",
+        "//third_party/rules_dx:rules_go.default_sdk_version.patch",
+        "//third_party/rules_dx:rules_go.tool_nogo_bootstrap.patch",
+        "//third_party/rules_dx:rules_go.pure_attribute_target_scope.patch",
+        "//third_party/rules_dx:rules_go.builder_cc_copy_windows.patch",
+        "//third_party/rules_dx:rules_go.stdlib_unrecorded_ldflags.patch",
+        "//third_party/rules_dx:rules_go.stdlib_without_tools.patch",
+        "//third_party/rules_dx:rules_go.package_metadata.patch",
+        "//third_party/rules_dx:rules_go.wasm_platforms.patch",
+        "//third_party/rules_dx:rules_go.cc_common_bzl_library.patch",
+        "//third_party/rules_dx:rules_go.registered_toolchains_lazy.patch",
+    ],
+    version = "0.66.0",
+)
+
+single_version_override(
+    module_name = "gazelle",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:gazelle.sdk_path_host_cache_only.patch",
+        "//third_party/rules_dx:gazelle.package_metadata_license.patch",
+        "//third_party/rules_dx:gazelle.no_exec_go_tools.patch",
+        "//third_party/rules_dx:gazelle.read_by_label.patch",
+    ],
+    version = "0.54.0",
+)
+
+single_version_override(
+    module_name = "rules_shell",
+    patch_strip = 1,
+    patches = ["//third_party/rules_dx:rules_shell.shell_label.patch"],
+    version = "0.10.0",
+)
+
+single_version_override(
+    module_name = "apple_support",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:apple_support.registered_toolchains_lazy.patch",
+        "//third_party/rules_dx:apple_support.compile_path_mapping.patch",
+        "//third_party/rules_dx:apple_support.http_dmg_reproducible.patch",
+        "//third_party/rules_dx:apple_support.zip7_macos_x86_64.patch",
+        "//third_party/rules_dx:apple_support.host_actions_path_mapping.patch",
+        "//third_party/rules_dx:apple_support.shipped_xcode_locator.patch",
+    ],
+    version = "2.14.0",
+)
+
+single_version_override(
+    module_name = "rules_apple",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_apple.llvm_coverage_map.patch",
+        "//third_party/rules_dx:rules_apple.registered_toolchains_lazy.patch",
+        "//third_party/rules_dx:rules_apple.python_explicit_init.patch",
+    ],
+    version = "5.5.0",
+)
+
+single_version_override(
+    module_name = "bazel_skylib",
+    version = "1.9.2",
+)
+
+single_version_override(
+    module_name = "protobuf",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:protobuf.registered_toolchains_lazy.patch",
+        "//third_party/rules_dx:protobuf.no_rules_rust.patch",
+        "//third_party/rules_dx:protobuf.upb_encoder_clang_cl_arm64.patch",
+        "//third_party/rules_dx:protobuf.edition_defaults_python_reset.patch",
+        "//third_party/rules_dx:protobuf.descriptor_set_path_mapping.patch",
+    ],
+    version = "37.1",
+)
+
+single_version_override(
+    module_name = "rules_java",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_java.cc_common_bzl_library.patch",
+        "//third_party/rules_dx:rules_java.registered_toolchains_lazy.patch",
+    ],
+    version = "10.0.0",
+)
+
+single_version_override(
+    module_name = "rules_android",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_android.aar_actions_path_mapped.patch",
+        "//third_party/rules_dx:rules_android.bundle_keystore_properties.patch",
+        "//third_party/rules_dx:rules_android.create_system_jar_extract.patch",
+        "//third_party/rules_dx:rules_android.dex_forwarded_deps.patch",
+        "//third_party/rules_dx:rules_android.java8_dex_runfiles.patch",
+        "//third_party/rules_dx:rules_android.jvm_no_initial_heap.patch",
+        "//third_party/rules_dx:rules_android.public_bzl_library.patch",
+        "//third_party/rules_dx:rules_android.python_explicit_init.patch",
+        "//third_party/rules_dx:rules_android.r8_globals_deterministic.patch",
+        "//third_party/rules_dx:rules_android.registered_toolchains_lazy.patch",
+        "//third_party/rules_dx:rules_android.sdk_from_toolchain.patch",
+        "//third_party/rules_dx:rules_android.unread_manifest_merger_log.patch",
+        "//third_party/rules_dx:rules_android.zipper_genrules.patch",
+    ],
+    version = "0.8.2",
+)
+
+single_version_override(
+    module_name = "rules_kotlin",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_kotlin.registered_toolchains_lazy.patch",
+        "//third_party/rules_dx:rules_kotlin.options_capabilities_target.patch",
+        "//third_party/rules_dx:rules_kotlin.windows_shell_runfiles.patch",
+        "//third_party/rules_dx:rules_kotlin.utf8_environment.patch",
+    ],
+    version = "2.5.0",
+)
+
+single_version_override(
+    module_name = "bazel_lib",
+    patch_strip = 1,
+    patches = ["//third_party/rules_dx:bazel_lib.windows_shell_runfiles.patch"],
+    version = "3.9.0",
+)
+
+single_version_override(
+    module_name = "rules_jvm_external",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_jvm_external.rules_java_defs.patch",
+        "//third_party/rules_dx:rules_jvm_external.aar_import_on_demand.patch",
+        "//third_party/rules_dx:rules_jvm_external.stamp_compile_jar.patch",
+    ],
+    version = "7.2",
+)
+
+single_version_override(
+    module_name = "bazel_features",
+    patch_strip = 1,
+    patches = ["//third_party/rules_dx:bazel_features.fork_version.patch"],
+    version = "1.58.0",
+)
+
+single_version_override(
+    module_name = "rules_swift",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_swift.windows_installer_extraction.patch",
+        "//third_party/rules_dx:rules_swift.windows_standalone_toolchain.patch",
+        "//third_party/rules_dx:rules_swift.windows_toolchain_registration.patch",
+        "//third_party/rules_dx:rules_swift.windows_msvc_runtime_library.patch",
+        "//third_party/rules_dx:rules_swift.registered_toolchains_lazy.patch",
+        "//third_party/rules_dx:rules_swift.module_map_output_root.patch",
+        "//third_party/rules_dx:rules_swift.windows_unused_files.patch",
+    ],
+    version = "4.5.0",
+)
+
+single_version_override(
+    module_name = "bazel_linux_packages",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:bazel_linux_packages.compressed_downloads.patch",
+        "//third_party/rules_dx:bazel_linux_packages.macos_host.patch",
+    ],
+    version = "0.5.0",
+)
+
+single_version_override(
+    module_name = "rules_dart",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_dart.registered_toolchains_lazy.patch",
+        "//third_party/rules_dx:rules_dart.launcher_config_output_group.patch",
+        "//third_party/rules_dx:rules_dart.summary_analyzer_json.patch",
+        "//third_party/rules_dx:rules_dart.vm_service_snapshot.patch",
+        "//third_party/rules_dx:rules_dart.fetch_library_dependencies_in_parallel.patch",
+    ],
+    version = "0.12.1",
+)
+
+single_version_override(
+    module_name = "rules_flutter",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_flutter.registered_toolchains_lazy.patch",
+        "//third_party/rules_dx:rules_flutter.fetch_spokes_in_parallel.patch",
+        "//third_party/rules_dx:rules_flutter.fetch_library_dependencies_in_parallel.patch",
+        "//third_party/rules_dx:rules_flutter.web_sdk_without_dart_bin.patch",
+    ],
+    version = "0.4.1",
+)
+
+single_version_override(
+    module_name = "tar.bzl",
+    patch_strip = 1,
+    patches = ["//third_party/rules_dx:tar.bzl.package_metadata.patch"],
+    version = "0.10.9",
+)
+
+single_version_override(
+    module_name = "rules_oci",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_oci.image_index_blob.patch",
+        "//third_party/rules_dx:rules_oci.image_layout.patch",
+        "//third_party/rules_dx:rules_oci.windows_wrappers.patch",
+        "//third_party/rules_dx:rules_oci.windows_shell_runfiles.patch",
+        "//third_party/rules_dx:rules_oci.windows_exec_copy.patch",
+        "//third_party/rules_dx:rules_oci.windows_push.patch",
+        "//third_party/rules_dx:rules_oci.windows_load.patch",
+        "//third_party/rules_dx:rules_oci.windows_script_command.patch",
+        "//third_party/rules_dx:rules_oci.registered_toolchains_lazy.patch",
+    ],
+    version = "2.3.5",
+)
+
+single_version_override(
+    module_name = "aspect_bazel_lib",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:aspect_bazel_lib.shadowed_toolchains.patch",
+        "//third_party/rules_dx:aspect_bazel_lib.windows_shell_runfiles.patch",
+    ],
+    version = "2.22.5",
+)
+
+single_version_override(
+    module_name = "rules_py",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:rules_py.pinned_pbs_index.patch",
+        "//third_party/rules_dx:rules_py.windows_venv_launcher.patch",
+        "//third_party/rules_dx:rules_py.cc_layer_path_mapping.patch",
+        "//third_party/rules_dx:rules_py.default_python_version.patch",
+        "//third_party/rules_dx:rules_py.registered_toolchains_lazy.patch",
+        "//third_party/rules_dx:rules_py.wheel_platform_floors.patch",
+    ],
+    version = "2.0.0-rc1",
+)
+
+single_version_override(
+    module_name = "aspect_rules_js",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:aspect_rules_js.manifest_only_runfiles.patch",
+        "//third_party/rules_dx:aspect_rules_js.hub_links_defs.patch",
+        "//third_party/rules_dx:aspect_rules_js.extract_resource_set.patch",
+        "//third_party/rules_dx:aspect_rules_js.windows_shell_runfiles.patch",
+        "//third_party/rules_dx:aspect_rules_js.libc_select.patch",
+        "//third_party/rules_dx:aspect_rules_js.optional_platform_sources.patch",
+        "//third_party/rules_dx:aspect_rules_js.windows_drive_self.patch",
+        "//third_party/rules_dx:aspect_rules_js.windows_extract_in_repo.patch",
+        "//third_party/rules_dx:aspect_rules_js.coverage_report_dat.patch",
+        "//third_party/rules_dx:aspect_rules_js.coverage_source_maps.patch",
+        "//third_party/rules_dx:aspect_rules_js.coverage_runfiles_urls.patch",
+        "//third_party/rules_dx:aspect_rules_js.share_package_repos.patch",
+        "//third_party/rules_dx:aspect_rules_js.coverage_report_cjs.patch",
+        "//third_party/rules_dx:aspect_rules_js.hub_links_text.patch",
+    ],
+    version = "3.6.1",
+)
+
+single_version_override(
+    module_name = "aspect_rules_ts",
+    patch_strip = 1,
+    patches = [
+        "//third_party/rules_dx:aspect_rules_ts.exec_platform_os.patch",
+        "//third_party/rules_dx:aspect_rules_ts.validator_options_file.patch",
+    ],
+    version = "3.10.1",
+)
+
+single_version_override(
+    module_name = "aspect_rules_jest",
+    patch_strip = 1,
+    patches = ["//third_party/rules_dx:aspect_rules_jest.coverage_workspace_paths.patch"],
+    version = "0.26.0",
+)
+
+single_version_override(
+    module_name = "rules_nodejs",
+    patch_strip = 1,
+    patches = ["//third_party/rules_dx:rules_nodejs.registered_toolchains_lazy.patch"],
+    version = "6.7.7",
+)
+
+bazel_dep(name = "rules_go", version = "0.66.0", dev_dependency = True)
+
+dx_go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk", dev_dependency = True)
+dx_go_sdk.download(
+    sdks = {
+        "darwin_amd64": [
+            "go1.27.5.darwin-amd64.tar.gz",
+            "830cfc7aa9cac957f03908131bee2a0e0e5d5b22f1596e2b5dcdd8740e1ee597",
+        ],
+        "darwin_arm64": [
+            "go1.27.5.darwin-arm64.tar.gz",
+            "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0",
+        ],
+        "linux_amd64": [
+            "go1.27.5.linux-amd64.tar.gz",
+            "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91",
+        ],
+        "linux_arm64": [
+            "go1.27.5.linux-arm64.tar.gz",
+            "6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb",
+        ],
+        "windows_amd64": [
+            "go1.27.5.windows-amd64.zip",
+            "d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847",
+        ],
+        "windows_arm64": [
+            "go1.27.5.windows-arm64.zip",
+            "b7e41817ec8dac63a69df507c489b0ea4d958e7fd14fd16e2cf3656b14abf2ef",
+        ],
+    },
+    version = "1.27.5",
+)
+dx_go_sdk.ignore_shadowed_dependency_sdks()
+
+bazel_dep(name = "llvm", version = "0.8.28", dev_dependency = True)
+
+dx_llvm = use_extension("@llvm//extensions:llvm.bzl", "llvm", dev_dependency = True)
+dx_llvm.prebuilt_runtimes(
+    index = "@rules_dx//cli/prebuilt:prebuilt.json",
+    patches = _DX_LLVM_PATCHES,
+)
+use_repo(dx_llvm, "llvm-project")

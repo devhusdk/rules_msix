@@ -1,0 +1,332 @@
+# Vendored Bazel execution preset -- GENERATED, do not edit.
+# Regenerate: `dx init --apply`.
+
+# Correctness: flags that change what a build or test produces.
+
+# Print the full command line of a failed action.
+build --verbose_failures
+
+# Show the log of a failing test in the console.
+test --test_output=errors
+
+# Warn when a test runs far under or over its declared size.
+test --test_verbose_timeout_warnings
+
+# Download 32 files at once, not 8; resolving modules without a repository cache fetches hundreds of small registry files.
+common --http_max_parallel_downloads=32
+
+# Fail when MODULE.bazel asks for an older version of a dependency than the build resolves.
+common --check_direct_dependencies=error
+
+# Reject cfg = "host" in rule attributes; rules use cfg = "exec".
+common --incompatible_disable_starlark_host_transitions
+
+# Give a config_setting without a visibility attribute the package's default visibility, not public.
+common --incompatible_config_setting_private_default_visibility
+
+# Apply testonly to output files through the rule that generates them, as visibility already does.
+common --incompatible_check_testonly_for_output_files
+
+# Fail when a source directory in an external repository crosses into a sub-package, as in the main repository.
+common --incompatible_check_external_repo_source_dir_package_boundary
+
+# Resolve the toolchains rules_dx registers for shared toolchain types.
+common --@rules_dx//config:toolchains=true
+
+# Include headers from external repositories as system headers.
+build --features=external_include_paths
+
+# Do the same for tools built in the exec configuration.
+build --host_features=external_include_paths
+
+# Keep the Zig cache in the execution root, not in a host directory that every build shares.
+common --repo_env=RULES_ZIG_CACHE_PREFIX=bazel-out/zig-cache
+
+# Apply the linux, macos and windows config lines on matching hosts.
+common --enable_platform_specific_config
+
+# Make LLVM coverage write lcov data.
+coverage --test_env=GENERATE_LLVM_LCOV=1
+
+# Merge the coverage of every test into one lcov report.
+coverage --combined_report=lcov
+
+# Skip tests tagged no-coverage during coverage runs.
+coverage --test_tag_filters=-no-coverage
+
+# Instrument only targets in the main repository.
+coverage --instrumentation_filter=^//
+
+# Instrument test targets so sources a test compiles itself are counted.
+coverage --instrument_test_targets
+
+# On Linux, give actions only the system directories, so a program installed in /usr/local/bin cannot change a result.
+common:linux --action_env=PATH=/bin:/usr/bin
+
+# On Linux, give host-tool actions that PATH too.
+common:linux --host_action_env=PATH=/bin:/usr/bin
+
+# On Linux, make the host the rules_dx platform of this host, so host and per-platform builds of a target share one configuration.
+common:linux --host_platform=@rules_dx//tools/platforms:host_platform
+
+# On Linux, sandboxed actions have no network unless tagged requires-network.
+build:linux --sandbox_default_allow_network=false
+
+# Build a runfiles tree only when an action or bazel run reads it, not for every target.
+common --nobuild_runfile_links
+
+# On Windows, give actions the same PATH on every host, the shell's own /usr/bin and then the system directories.
+common:windows --action_env=PATH=/usr/bin;C:\\Windows;C:\\Windows\\System32;C:\\Windows\\System32\\WindowsPowerShell\\v1.0
+
+# On Windows, give host-tool actions that PATH too.
+common:windows --host_action_env=PATH=/usr/bin;C:\\Windows;C:\\Windows\\System32;C:\\Windows\\System32\\WindowsPowerShell\\v1.0
+
+# On Windows, give tests a runfiles directory instead of only a manifest.
+build:windows --enable_runfiles
+
+# On Windows, build host tools on the MSVC-ABI host.
+common:windows --host_platform=@rules_dx//tools/platforms:windows_msvc_host
+
+# On Windows, prefer the MSVC-ABI host for actions and keep the plain host as a fallback.
+common:windows --extra_execution_platforms=@rules_dx//tools/platforms:windows_msvc_host,@rules_dx//tools/platforms:host
+
+# On Windows, name the MSVC-ABI host output directory wx.
+common:windows --override_platform_cpu_name=@rules_dx//tools/platforms:windows_msvc_host=wx
+
+# On macOS, give actions only the system directories, so a Homebrew program in /usr/local/bin cannot change a result.
+common:macos --action_env=PATH=/bin:/usr/bin
+
+# On macOS, give host-tool actions that PATH too.
+common:macos --host_action_env=PATH=/bin:/usr/bin
+
+# On macOS, make the host the rules_dx platform of this host too.
+common:macos --host_platform=@rules_dx//tools/platforms:host_platform
+
+# On macOS, target macOS 14.0.
+common:macos --macos_minimum_os=14.0
+
+# On macOS, build host tools for macOS 14.0 too.
+common:macos --host_macos_minimum_os=14.0
+
+# On macOS, give Cargo build scripts the same macOS 14.0 deployment target.
+common:macos --action_env=MACOSX_DEPLOYMENT_TARGET=14.0
+
+# On macOS, give host-tool Cargo build scripts the same macOS 14.0 deployment target.
+common:macos --host_action_env=MACOSX_DEPLOYMENT_TARGET=14.0
+
+# On macOS, sandboxed actions have no network unless tagged requires-network.
+build:macos --sandbox_default_allow_network=false
+
+# Run Java targets on the downloaded JDK 25, not a host JDK.
+build --java_runtime_version=remotejdk_25
+
+# Run Java build tools on the downloaded JDK 25.
+build --tool_java_runtime_version=remotejdk_25
+
+# Compile Java at language level 17, which also selects the Java 17 platform classes.
+build --java_language_version=17
+
+# Compile Java build tools at language level 17.
+build --tool_java_language_version=17
+
+# On Linux, run persistent workers, such as the JVM checks, in a sandbox like other local actions.
+build:linux --worker_sandboxing
+
+# On macOS, run persistent workers in a sandbox too.
+build:macos --worker_sandboxing
+
+# Opt out of aspect_tools_telemetry usage reports.
+common --repo_env=DO_NOT_TRACK=1
+
+# Under --config=ci, fail when MODULE.bazel.lock is out of date.
+common:ci --lockfile_mode=error
+
+# Under --config=ci, skip probing the host JDK for @local_jdk.
+common:ci --repo_env=JAVA_HOME=dx-no-local-jdk
+
+# Performance: build speed and the dx compilation configs.
+
+# Build host tools without optimization.
+build --host_compilation_mode=fastbuild
+
+# The dx_build_debug config builds with debug symbols.
+build:dx_build_debug --compilation_mode=dbg
+
+# The dx_build_dev config builds unoptimized for quick edit and test loops.
+build:dx_build_dev --compilation_mode=fastbuild
+
+# The dx_build_release config builds optimized target code.
+build:dx_build_release --compilation_mode=opt
+
+# The dx_build_release config also optimizes host tools.
+build:dx_build_release --host_compilation_mode=opt
+
+# The dx_toolchain config builds toolchains unoptimized.
+build:dx_toolchain --compilation_mode=fastbuild
+
+# On Linux, keep reusable sandboxes in server memory instead of on disk.
+build:linux --experimental_inmemory_sandbox_stashes
+
+# On macOS, keep reusable sandboxes in server memory instead of on disk.
+build:macos --experimental_inmemory_sandbox_stashes
+
+# Under --config=ci, keep sandboxes on disk.
+build:ci --noexperimental_inmemory_sandbox_stashes
+
+# Track the sandbox contents of quality plan workers in memory instead of reading them from disk.
+build --experimental_worker_sandbox_inmemory_tracking=DxQualityPlan
+
+# Track the sandbox contents of quality parse workers in memory instead of reading them from disk.
+build --experimental_worker_sandbox_inmemory_tracking=DxQualityParse
+
+# Drop the configuration from output paths of actions that support it.
+common --experimental_output_paths=strip
+
+# Under --config=rules_xcodeproj, keep the configuration in output paths, since that config builds without a sandbox.
+common:rules_xcodeproj --experimental_output_paths=off
+
+# Compress remote cache transfers with zstd.
+common --remote_cache_compression
+
+# Give up on a remote cache call after 60 seconds.
+common --remote_timeout=60s
+
+# Retry a failed remote cache call twice.
+common --remote_retries=2
+
+# Ping idle remote cache connections every 30 seconds so dropped ones are found early.
+common --grpc_keepalive_time=30s
+
+# Check up to 256 actions against the remote cache at once. Local actions still wait for a free CPU.
+common --jobs=256
+
+# Let actions wait on the remote cache without holding a scheduler thread.
+common --experimental_async_execution
+
+# Open up to 256 remote connections so cache lookups are not queued behind each other.
+common --remote_max_connections=256
+
+# Under --config=ci, build locally when the remote cache fails.
+common:ci --remote_local_fallback
+
+# Under --config=ci, build locally when the remote cache cannot be reached, instead of failing the action.
+common:ci --incompatible_remote_local_fallback_for_remote_cache
+
+# Under --config=ci, look up 32 repositories at once.
+common:ci --loading_phase_threads=32
+
+# Under --config=ci, download only the outputs the command names, not every cached intermediate.
+common:ci --remote_download_toplevel
+
+# Under --config=ci, record Linux pressure stall data in the profile.
+common:ci --experimental_collect_pressure_stall_indicators
+
+# Under --config=ci, record CPU and memory estimates of local actions in the profile.
+common:ci --experimental_collect_resource_estimation
+
+# Under --config=ci, list only the tests that ran, not every cached one.
+test:ci --test_summary=short_uncached
+
+# Under --config=ci-pr, read the remote cache without writing to it.
+common:ci-pr --noremote_upload_local_results
+
+# Resources: memory, CPU and cache limits for the host.
+
+# Let the Bazel server return unused heap to the system sooner.
+startup --host_jvm_args=-XX:MaxHeapFreeRatio=30
+
+# Keep little spare heap after a garbage collection.
+startup --host_jvm_args=-XX:MinHeapFreeRatio=10
+
+# Accept the experimental JVM option below for the Bazel server.
+startup --host_jvm_args=-XX:+UnlockExperimentalVMOptions
+
+# Grow the Bazel server heap in steps of 5% of the room left below its cap, not 20%.
+startup --host_jvm_args=-XX:G1ExpandByPercentOfAvailable=5
+
+# Return freed native memory of the Bazel server to the system every 10 seconds.
+startup --host_jvm_args=-XX:TrimNativeHeapInterval=10000
+
+# Keep one copy of equal strings, such as labels and paths, in the Bazel server heap.
+startup --host_jvm_args=-XX:+UseStringDeduplication
+
+# Cap the Bazel server heap at half of host memory.
+startup --host_jvm_args=-XX:MaxRAMPercentage=50
+
+# Schedule local actions within a quarter of host memory.
+common --local_resources=memory=HOST_RAM*.25
+
+# Leave a quarter of the CPUs for the rest of the machine.
+common --local_resources=cpu=HOST_CPUS*.75
+
+# Stop an idle Bazel server when the host runs low on memory.
+startup --shutdown_on_low_sys_mem
+
+# Drop disk cache entries unused for 14 days.
+common --disk_cache_gc_max_age=14d
+
+# Keep the disk cache under 40 GB.
+common --disk_cache_gc_max_size=40G
+
+# Keep the repository cache downloads under 30 GB.
+common --experimental_repository_cache_gc_max_size=30G
+
+# Drop repository cache downloads unused for 30 days.
+common --experimental_repository_cache_gc_max_age=30d
+
+# Collect the repository cache downloads once the server has idled for 2 minutes.
+common --experimental_repository_cache_gc_idle_delay=2m
+
+# Keep the repository contents cache under 80 GB of file contents, about 85 GiB on disk.
+common --repo_contents_cache_gc_max_size=80G
+
+# Collect the repository contents cache once the server has idled for 2 minutes.
+common --repo_contents_cache_gc_idle_delay=2m
+
+# Drop action cache entries unused for 14 days.
+common --action_cache_gc_max_age=14d
+
+# Delete the install bases of Bazel binaries unused for 7 days.
+common --install_base_gc_max_age=7d
+
+# Shrink persistent worker pools when memory runs low.
+build --experimental_shrink_worker_pool
+
+# Cap the memory of all persistent workers together at 4 GB.
+build --experimental_total_worker_memory_limit_mb=4096
+
+# On Linux, run sandboxed Javac actions in one multiplex worker JVM instead of one JVM each.
+build:linux --experimental_worker_multiplex_sandboxing
+
+# On macOS, run sandboxed Javac actions in one multiplex worker JVM instead of one JVM each.
+build:macos --experimental_worker_multiplex_sandboxing
+
+# Run at most two javac check workers.
+build --worker_max_instances=JavacCheck=2
+
+# Run at most two kotlinc check workers.
+build --worker_max_instances=KotlincCheck=2
+
+# Run at most two scalac check workers.
+build --worker_max_instances=ScalacCheck=2
+
+# Run four quality plan workers per CPU, since a plan request reserves no local resources and four workers in all left CI runners idle with thousands of plans queued.
+build --worker_max_instances=DxQualityPlan=HOST_CPUS*4
+
+# Run four quality parse workers per CPU, as for plans.
+build --worker_max_instances=DxQualityParse=HOST_CPUS*4
+
+# Under --config=ci, schedule local actions on every CPU.
+common:ci --local_resources=cpu=HOST_CPUS
+
+# Under --config=ci, keep no local disk cache.
+common:ci --disk_cache=
+
+# Under --config=ci, drop repository contents cache entries unused for 60 days.
+common:ci --repo_contents_cache_gc_max_age=60d
+
+# The families dx detects and dx.toml names.
+common --repo_env=DX_FAMILIES=cc,core,json,markdown,powershell,starlark,toml,yaml
+
+# No family uses the rule sets of these languages.
+common --repo_env=DX_LANG_SETTINGS_OFF=go,python,rust,scala

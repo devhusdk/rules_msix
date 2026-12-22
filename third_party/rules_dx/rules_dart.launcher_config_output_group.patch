@@ -1,0 +1,58 @@
+Upstream: held (aran/rules_dart)
+Why: `dart_binary`, when a launcher runs its snapshot or kernel, and `dart_test` name their `<name>.launcher.json` in a `launcher_config` output group (empty for an `exe` binary), so the rules_dx forwarders link it beside their own executable without searching the target's runfiles for it. Not posted upstream yet
+
+diff -ruN a/dart/private/dart_binary.bzl b/dart/private/dart_binary.bzl
+--- a/dart/private/dart_binary.bzl
++++ b/dart/private/dart_binary.bzl
+@@ -208,6 +208,9 @@
+         own.analyzable,
+         OutputGroupInfo(
+             debug_info = depset([debug_info] if debug_info != None else []),
++            # What the launcher runs, for a rule that wraps this one and puts
++            # its own executable beside the configuration (`<name>.launcher.json`).
++            launcher_config = depset([launcher.config] if launcher != None else []),
+             **_import_checks(ctx, own)
+         ),
+     ] + recorded_uses_info
+@@ -264,6 +267,7 @@
+     )
+     return struct(
+         executable = launcher.executable,
++        config = config,
+         runfiles = ctx.runfiles(
+             files = [output, config, packages],
+             transitive_files = sdk.files.aot_run if compile_mode == "aot-snapshot" else sdk.files.run,
+diff -ruN a/dart/private/dart_test.bzl b/dart/private/dart_test.bzl
+--- a/dart/private/dart_test.bzl
++++ b/dart/private/dart_test.bzl
+@@ -215,16 +215,20 @@
+             dependency_attributes = ["deps"],
+             extensions = ["dart"],
+         ),
+-        OutputGroupInfo(**import_check_output_groups(
+-            ctx,
+-            ctx.executable._kernel_tool,
+-            [ctx.file.main] + ctx.files.srcs,
+-            own.record,
+-            ctx.attr.deps,
+-            main = ctx.file.main,
+-            # The bootstrap imports `package:test`, which `deps` must list.
+-            generated = [main],
+-        )),
++        OutputGroupInfo(
++            # As `dart_binary`'s: the configuration, for a wrapping rule.
++            launcher_config = depset([config_file]),
++            **import_check_output_groups(
++                ctx,
++                ctx.executable._kernel_tool,
++                [ctx.file.main] + ctx.files.srcs,
++                own.record,
++                ctx.attr.deps,
++                main = ctx.file.main,
++                # The bootstrap imports `package:test`, which `deps` must list.
++                generated = [main],
++            )
++        ),
+     ]
+ 
+ def _short_path(f):

@@ -1,0 +1,19 @@
+Upstream: hermeticbuild/rules_rs#431
+Why: The UEFI rustc toolchains name `@platforms//os:uefi` in `target_compatible_with` instead of the `//rs/toolchains:uefi_targets` config_setting, which matches only that constraint value, so toolchain resolution filters them by constraints and no configuration analyses the config_setting for them
+diff --git a/rs/toolchains/declare_rustc_toolchains.bzl b/rs/toolchains/declare_rustc_toolchains.bzl
+--- a/rs/toolchains/declare_rustc_toolchains.bzl
++++ b/rs/toolchains/declare_rustc_toolchains.bzl
+@@ -298,10 +298,10 @@ def declare_rustc_toolchains(
+                     bootstrap_suffix,
+                 ),
+                 exec_compatible_with = exec_compatible_with,
+-                target_settings = toolchain_target_settings + [
++                target_compatible_with = ["@platforms//os:uefi"] if target_kind == "uefi" else [],
++                target_settings = toolchain_target_settings + ([] if target_kind == "uefi" else [
+                     "@rules_rs//rs/toolchains:" + target_kind + "_targets",
+-                    bootstrap_setting,
+-                ],
++                ]) + [bootstrap_setting],
+                 toolchain = toolchain_name,
+                 toolchain_type = "@rules_rust//rust:toolchain_type",
+                 visibility = ["//visibility:public"],

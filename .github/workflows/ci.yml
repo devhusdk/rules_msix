@@ -1,38 +1,36 @@
+---
 name: ci
-
 on:
   pull_request:
   push:
     branches: [main]
-
 permissions:
   contents: read
-
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-latest, windows-latest, windows-11-arm]
-    runs-on: ${{ matrix.runner }}
+  dx:
+    name: dx
+    permissions:
+      actions: read  # The aggregate job reads the jobs of this run.
+      contents: read
+      pull-requests: write  # The checks job comments the coverage summary on the pull request.
+    uses: devhusdk/rules_dx/.github/workflows/reusable-consumer.yml@c2807eb883919455889744221121bc8fc13fe3ad
+  stock:
+    name: stock
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           persist-credentials: false
-      - uses: bazel-contrib/setup-bazel@104e3eea9447cdaa4b00d0fb46191a3985d26ab3 # v0.19.1
-        with:
-          disk-cache: test
-          repository-cache: true
-      - run: bazel test --keep_going //tests/...
-      - if: runner.os == 'Linux'
-        run: bazel build --ignore_dev_dependency //msix/...
-
+      - uses: bazel-contrib/setup-bazel@104e3eea9447cdaa4b00d0fb46191a3985d26ab3  # v0.19.1
+      - run: bazel --noworkspace_rc build --ignore_dev_dependency //msix/...
+        env:
+          USE_BAZEL_VERSION: 10.0.0rc4
   plain:
+    name: plain (${{ matrix.runner }})
     strategy:
       fail-fast: false
       matrix:
@@ -40,21 +38,17 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           persist-credentials: false
-      - uses: bazel-contrib/setup-bazel@104e3eea9447cdaa4b00d0fb46191a3985d26ab3 # v0.19.1
+      - uses: bazel-contrib/setup-bazel@104e3eea9447cdaa4b00d0fb46191a3985d26ab3  # v0.19.1
       - run: bazel test --keep_going //...
         working-directory: e2e/unaccepted
       - run: bazel test --keep_going //...
         if: ${{ !cancelled() }}
         working-directory: e2e/plain
       - run: >-
-          bazel test --keep_going
-          //windows:install_native_test
-          //windows:install_noresource_test
-          //windows:install_probe_test
-          //windows:install_untrusted_test
+          bazel test --keep_going //windows:install_native_test //windows:install_noresource_test //windows:install_probe_test //windows:install_untrusted_test
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         working-directory: e2e/plain
       - run: ./budget.ps1

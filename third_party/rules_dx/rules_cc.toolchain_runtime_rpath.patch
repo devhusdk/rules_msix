@@ -1,0 +1,26 @@
+Upstream: bazelbuild/rules_cc#1047
+Why: A dynamically linked binary also gets an rpath from its own directory to the bin directory of the `cc_toolchain`'s configuration when that differs from the binary's, so a binary run through a symlink, as in the sandbox or a runfiles tree, finds `libc++.so.1` and the other dynamic runtime libraries. The llvm `toolchain_reset.patch` analyses the toolchain in a reset configuration, which put its runtime solib directory under another `bazel-out/<cfg>/bin` than the one the rpath walked up to (upstream: bazelbuild/rules_cc#1047, issue #1046; drop when a rules_cc release has it)
+
+diff --git a/cc/private/link/collect_solib_dirs.bzl b/cc/private/link/collect_solib_dirs.bzl
+--- a/cc/private/link/collect_solib_dirs.bzl
++++ b/cc/private/link/collect_solib_dirs.bzl
+@@ -376,9 +376,17 @@
+     uses_legacy_repository_layout = not cc_toolchain._is_sibling_repository_layout
+ 
+     # When -experimental_sibling_repository_layout is not enabled, the toolchain solib sits next to
+-    # the solib_<cpu> directory - so that it shares the same parents.
++    # the solib_<cpu> directory of the toolchain's configuration. Under runfiles it shares the
++    # parents of the binary's solib_<cpu> directory. When the toolchain is analyzed in another
++    # configuration than the binary, a binary staged as a symlink also needs the relative path from
++    # the binary to the toolchain's bin directory (cases 1, 3, 5a and 7a above).
+     if uses_legacy_repository_layout:
+-        return potential_solib_parents
++        toolchain_bin_exec_path = paths.dirname(toolchain_libraries_solib_dir)
++        if toolchain_bin_exec_path == output.root.path:
++            return potential_solib_parents
++        return potential_solib_parents + [
++            _get_relative(output.dirname, toolchain_bin_exec_path) + "/",
++        ]
+ 
+     # When -experimental_sibling_repository_layout is enabled, the toolchain solib is located in
+     # these 2 places:

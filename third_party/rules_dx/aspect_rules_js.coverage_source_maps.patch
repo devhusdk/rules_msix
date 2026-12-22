@@ -1,0 +1,22 @@
+Upstream: held (aspect-build/rules_js)
+Why: `js_test` coverage applies source maps before it drops files that are not instrumented, so a compiled `.js` file counts for its `.ts` source. Not reported upstream yet; drop when a rules_js release maps first
+--- a/js/private/coverage/bundle/c8.js
++++ b/js/private/coverage/bundle/c8.js
+@@ -82,6 +82,7 @@
+     resolve: '',
+     src: pwd,
+     all: true,
++    excludeAfterRemap: true,
+     reporter: ['lcovonly'],
+ })
+ 
+--- a/js/private/coverage/coverage.js
++++ b/js/private/coverage/coverage.js
+@@ -16147,6 +16147,7 @@
+     resolve: '',
+     src: pwd,
+     all: true,
++    excludeAfterRemap: true,
+     reporter: ['lcovonly'],
+ });
+ 

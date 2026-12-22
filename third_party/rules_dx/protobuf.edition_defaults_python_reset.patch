@@ -1,0 +1,21 @@
+Upstream: none (rules_dx only: resets the rules_py flags, which protobuf does not depend on)
+Why: `embed_edition_defaults` resets the rules_py `dep_group` and Python version flags to the values the target had before its Python terminal set them, so the edition defaults and their exec tool (protobuf, abseil and the cc toolchain) build once instead of once per `dep_group` that reaches the protobuf Python runtime. Stays rules_dx only: protobuf does not depend on rules_py
+
+--- a/editions/defaults.bzl
++++ b/editions/defaults.bzl
+@@ -12,6 +12,7 @@
+ 
+ load("//bazel/common:proto_info.bzl", "ProtoInfo")
+ load("//bazel/private:toolchain_helpers.bzl", "toolchains")
++load("@@rules_py+//py/private:transitions.bzl", "reset_python_flags_transition")
+ 
+ def _compile_edition_defaults_impl(ctx):
+     out_file = ctx.actions.declare_file(ctx.outputs.output.basename)
+@@ -98,6 +99,7 @@
+ 
+ embed_edition_defaults = rule(
+     doc = "genrule to embed edition defaults binary data into a template file.",
++    cfg = reset_python_flags_transition,
+     attrs = {
+         "defaults": attr.label(
+             mandatory = True,

@@ -14,6 +14,19 @@ use_repo(msix, "msix_tools")
 
 register_toolchains("@msix_tools//:all")
 
+bazel_dep(name = "rules_dx", dev_dependency = True)
+
+include(
+    "//third_party/rules_dx:rules_dx.MODULE.bazel",
+    dev_dependency = True,
+)
+
+git_override(
+    module_name = "rules_dx",
+    commit = "c2807eb883919455889744221121bc8fc13fe3ad",
+    remote = "https://github.com/devhusdk/rules_dx.git",
+)
+
 bazel_dep(name = "bazel_skylib", version = "1.9.2", dev_dependency = True)
 
 test_repos = use_extension("//tests:extensions.bzl", "test_repos", dev_dependency = True)

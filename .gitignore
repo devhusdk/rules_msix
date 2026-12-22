@@ -1,5 +1,6 @@
 /bazel-*
 /*/bazel-*
 /e2e/*/bazel-*
-MODULE.bazel.lock
+/e2e/*/MODULE.bazel.lock
 user.bazelrc
+/.cache/dx/
