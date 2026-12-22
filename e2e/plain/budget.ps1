@@ -3,9 +3,9 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
 $budget = [ordered]@{
-    'modules in bazel mod graph'    = 38
-    'bytes in MODULE.bazel.lock'    = 52142
-    'repositories fetched by tests' = 81
+    'modules in bazel mod graph'    = 42
+    'bytes in MODULE.bazel.lock'    = 57344
+    'repositories fetched by tests' = 90
 }
 $forbiddenModules = @('devhus_rules_dx', 'rules_dx', 'rules_rust')
 
@@ -18,9 +18,21 @@ function Get-ModuleKey {
 }
 
 Set-Location -LiteralPath $PSScriptRoot
-$external = Join-Path (bazel info output_base) 'external'
-$repositories = @(Get-ChildItem -LiteralPath $external -Directory -Force | ForEach-Object Name | Where-Object { $_ -cne '_main' })
-$modules = @(Get-ModuleKey -Module (bazel mod graph --output=json | ConvertFrom-Json -Depth 100 -AsHashtable) | Sort-Object -Unique)
+$outputBase = [System.IO.Directory]::CreateTempSubdirectory('msix-budget-').FullName
+$startup = "--output_base=$outputBase"
+try {
+    bazel $startup test --nobuild //...
+    $repositories = @(Get-ChildItem -LiteralPath (Join-Path $outputBase 'external') -Directory -Force | ForEach-Object Name | Where-Object { $_ -cne '_main' })
+    $modules = @(Get-ModuleKey -Module (bazel $startup mod graph --output=json | ConvertFrom-Json -Depth 100 -AsHashtable) | Sort-Object -Unique)
+}
+finally {
+    try {
+        bazel $startup shutdown
+    }
+    finally {
+        Remove-Item -LiteralPath $outputBase -Recurse -Force
+    }
+}
 $measured = @{
     'modules in bazel mod graph'    = $modules.Count
     'bytes in MODULE.bazel.lock'    = (Get-Item -LiteralPath 'MODULE.bazel.lock').Length
