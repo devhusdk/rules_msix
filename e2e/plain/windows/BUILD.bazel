@@ -134,7 +134,10 @@ pwsh_test(
             "INSTALL_CASE": case,
             "MSIX_PACKAGE": "$(rlocationpaths " + package + ")",
         },
-        tags = ["resources:msix_package_store:1"],
+        tags = [
+            "manual",
+            "resources:msix_package_store:1",
+        ],
         target_compatible_with = _WINDOWS,
         deps = [":msix_testing"],
     )

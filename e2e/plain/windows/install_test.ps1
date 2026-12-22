@@ -33,8 +33,15 @@ function Invoke-Appx {
 function New-SignedPackage {
     $pfx = Join-Path $work 'install.pfx'
     $signed = Join-Path $work 'install.msix'
-    $certificate = New-TestCertificate -Subject $identity.publisher -Path $pfx
-    $sign = Invoke-SignProcess -Arguments @('-Pfx', $pfx, '-Out', $signed)
+    try {
+        $certificate = New-TestCertificate -Subject $identity.publisher -Path $pfx
+        $sign = Invoke-SignProcess -Arguments @('-Pfx', $pfx, '-Out', $signed)
+    }
+    finally {
+        if (Test-Path -LiteralPath $pfx) {
+            Remove-Item -LiteralPath $pfx
+        }
+    }
     if ($sign.Exit -ne 0) {
         throw "sign exit $($sign.Exit): $($sign.Stderr)"
     }
@@ -54,6 +61,18 @@ function Test-DeveloperMode {
     return $null -ne $key -and $key.GetValue('AllowDevelopmentWithoutDevLicense') -eq 1
 }
 
+function Clear-EarlierRun {
+    if (Test-Administrator) {
+        Use-CertificateStore -Name 'TrustedPeople' -Location 'LocalMachine' -Action {
+            param($Store)
+            foreach ($left in @($Store.Certificates | Where-Object { $_.Subject -ceq $identity.publisher })) {
+                $Store.Remove($left)
+            }
+        }
+    }
+    Invoke-Appx -Command $clear | Out-Null
+}
+
 function Test-Install {
     param([scriptblock]$Check)
     $trusted = $null
@@ -71,26 +90,32 @@ function Test-Install {
         throw 'run as an administrator to trust a test certificate, or turn on Windows Developer Mode to register the unsigned package'
     }
     try {
-        if ($trusted) {
-            Use-CertificateStore -Name 'TrustedPeople' -Location 'LocalMachine' -Action { param($Store) $Store.Add($trusted) }
+        try {
+            if ($trusted) {
+                Use-CertificateStore -Name 'TrustedPeople' -Location 'LocalMachine' -Action { param($Store) $Store.Add($trusted) }
+            }
+            $installed = Invoke-Appx -Command "$add | Out-Null; Get-AppxPackage -Name '$($identity.name)' | Select-Object PackageFullName, PackageFamilyName, PublisherId, Publisher, Version | ConvertTo-Json" | ConvertFrom-Json
+            Assert-Equal -Expected $identity.package_full_name -Actual $installed.PackageFullName -What 'installed full name'
+            Assert-Equal -Expected $identity.package_family_name -Actual $installed.PackageFamilyName -What 'installed family name'
+            Assert-Equal -Expected $identity.publisher_id -Actual $installed.PublisherId -What 'installed publisher id'
+            Assert-Equal -Expected $identity.publisher -Actual $installed.Publisher -What 'installed publisher'
+            Assert-Equal -Expected $identity.version -Actual $installed.Version -What 'installed version'
+            & $Check (Invoke-Process -File $alias)
         }
-        $installed = Invoke-Appx -Command "$clear; $add | Out-Null; Get-AppxPackage -Name '$($identity.name)' | Select-Object PackageFullName, PackageFamilyName, PublisherId, Publisher, Version | ConvertTo-Json" | ConvertFrom-Json
-        Assert-Equal -Expected $identity.package_full_name -Actual $installed.PackageFullName -What 'installed full name'
-        Assert-Equal -Expected $identity.package_family_name -Actual $installed.PackageFamilyName -What 'installed family name'
-        Assert-Equal -Expected $identity.publisher_id -Actual $installed.PublisherId -What 'installed publisher id'
-        Assert-Equal -Expected $identity.publisher -Actual $installed.Publisher -What 'installed publisher'
-        Assert-Equal -Expected $identity.version -Actual $installed.Version -What 'installed version'
-        & $Check (Invoke-Process -File $alias)
+        finally {
+            if ($trusted) {
+                Use-CertificateStore -Name 'TrustedPeople' -Location 'LocalMachine' -Action { param($Store) $Store.Remove($trusted) }
+            }
+        }
     }
     finally {
-        if ($trusted) {
-            Use-CertificateStore -Name 'TrustedPeople' -Location 'LocalMachine' -Action { param($Store) $Store.Remove($trusted) }
-        }
         $left = Invoke-Appx -Command "$clear; $count"
     }
     Assert-Equal -Expected 0 -Actual $left.Trim() -What 'packages left after removal'
     Assert-That -Condition (-not (Test-Path -LiteralPath $alias)) -What 'the alias is still present'
 }
+
+Clear-EarlierRun
 
 switch ($env:INSTALL_CASE) {
     'native' {
@@ -119,7 +144,7 @@ switch ($env:INSTALL_CASE) {
     'untrusted' {
         $signed = New-SignedPackage
         try {
-            $install = Invoke-WindowsPowerShell -Command "$clear; Add-AppxPackage -Path '$($signed.Path)'"
+            $install = Invoke-WindowsPowerShell -Command "Add-AppxPackage -Path '$($signed.Path)'"
             Assert-That -Condition ($install.Exit -ne 0) -What 'a package signed by an untrusted certificate installed'
             Assert-That -Condition ("$($install.Output)$($install.Stderr)".Contains('0x800B0109')) -What "untrusted install error: $($install.Stderr)"
         }
