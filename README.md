@@ -31,8 +31,8 @@ msix = use_extension("@devhus_rules_msix//msix:extensions.bzl", "msix")
 msix.accept_license(terms_sha256 = "<sha256 of the terms>")
 ```
 
-Until then nothing is downloaded from Microsoft, and building a package fails with an error that shows
-these lines with the hash filled in. Only the root module can accept. When the terms change, a new version
+Until then Microsoft's packaging tools aren't downloaded, and building a package fails with an error that
+shows these lines with the hash filled in. Only the root module can accept. When the terms change, a new version
 of these rules has a new hash, and you accept again.
 
 The terms also limit how you may share the tools. Check them before you put the tools in a remote cache or
@@ -133,8 +133,7 @@ bazel run //:app_sign -- -Pfx C:\keys\example.pfx -Out app-signed.msix -Timestam
 | Build machine | Windows on x86_64 or arm64 |
 | Package | Windows on x86_64 or arm64 |
 
-On Linux and macOS you can load and analyze a workspace that uses these rules, but packages can't be built
-there. Bazel skips them in `//...`.
+On Linux you can load and analyze a workspace that uses these rules, but packages can't be built there. Bazel skips them in `//...`.
 
 ## Licence
 
