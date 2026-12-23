@@ -1,0 +1,31 @@
+load("@rules_dx//core/quality:fixtures.bzl", "real_source_target")
+load("@rules_dx//powershell:defs.bzl", "powershell_library")
+load("//tests:workflows.bzl", "github_workflows")
+
+# gazelle:exclude msix/private/*.ps1
+
+real_source_target(
+    name = "docs",
+    markdown_siblings = glob(["LICENSE"]),
+    markdown_srcs = ["README.md"],
+)
+
+real_source_target(
+    name = "metadata",
+    json_srcs = glob([".bcr/*.json"]),
+    yaml_srcs = glob([".bcr/*.yml"]),
+)
+
+github_workflows(
+    name = "workflows",
+    srcs = glob([".github/workflows/*.yml"]),
+)
+
+powershell_library(
+    name = "scripts",
+    srcs = [
+        "//msix/private:pack.ps1",
+        "//msix/private:sign.ps1",
+    ],
+    data = ["@rules_powershell//powershell/runfiles"],
+)

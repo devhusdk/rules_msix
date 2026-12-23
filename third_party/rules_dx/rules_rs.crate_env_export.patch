@@ -1,0 +1,17 @@
+Upstream: none (rules_dx only: exports the cargo env file that the rules_dx license check reads)
+Why: Every crate package exports its `cargo_toml_env_vars.env` publicly, so `@dx_crate_licenses//:envs` lists the env files of all hub crates and the cargo-deny tests read `CARGO_PKG_LICENSE` from them without the repository rule fetching each crate one after another. Stays rules_dx only: only the rules_dx license check reads the file
+diff --git a/rs/private/rust_crate.bzl b/rs/private/rust_crate.bzl
+--- a/rs/private/rust_crate.bzl
++++ b/rs/private/rust_crate.bzl
+@@ -52,6 +52,11 @@ def rust_crate(
+         exports_macros = True,
+         crate_visibility = ["//visibility:public"],
+         build_script_compile_data = []):
++    native.exports_files(
++        ["cargo_toml_env_vars.env"],
++        visibility = ["//visibility:public"],
++    )
++
+     license_attributes = []
+     if license_expression or license_file:
+         license_kind(

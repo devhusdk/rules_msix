@@ -1,3 +1,7 @@
+# dx Bazel preset; comment out the import to drop it.
+try-import %workspace%/.dx/bazelrc
+
 startup --windows_enable_symlinks
-test --test_output=errors
 try-import %workspace%/user.bazelrc
+
+common --registry=https://bcr.bazel.build

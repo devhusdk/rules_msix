@@ -1,0 +1,96 @@
+Upstream: bazel-contrib/rules_oci#827
+Why: On a Windows exec platform `oci_load` starts through the launcher that finds its script in the runfiles. The script resolves each file of the image through the runfiles library, so a manifest is enough, hands `tar` the mtree in a file, since a native Windows `tar` reads nothing from an MSYS pipe, and lets the container tool read its standard input instead of `/dev/stdin`, which a native Windows program cannot open. The tarball action drops the CR from each digest it reads from `jq`, because a native Windows `jq` ends each line with CRLF and the CR would stay in every digest but the last. `//patches/rules_oci/tests/load:load_test` loads an image into a stand-in for the container tool (upstream issue: bazel-contrib/rules_oci#827; drop when a rules_oci release has it).
+--- a/oci/private/BUILD.bazel
++++ b/oci/private/BUILD.bazel
+@@ -26,6 +26,7 @@
+     deps = [
+         ":util",
+         "@aspect_bazel_lib//lib:paths",
++        "@aspect_bazel_lib//lib:windows_utils",
+     ],
+ )
+ 
+--- a/oci/private/load.bzl
++++ b/oci/private/load.bzl
+@@ -20,6 +20,7 @@
+ """
+ 
+ load("@aspect_bazel_lib//lib:paths.bzl", "BASH_RLOCATION_FUNCTION", "to_rlocation_path")
++load("@aspect_bazel_lib//lib:windows_utils.bzl", "create_windows_native_launcher_script")
+ load("//oci/private:util.bzl", "util")
+ 
+ doc = """Loads an OCI layout into a container daemon without needing to publish the image first.
+@@ -217,12 +218,13 @@
+     # as opposed to at build to avoid uploading large artifacts to remote cache.
+     runnable_loader = ctx.actions.declare_file(ctx.label.name + ".sh")
+ 
+-    runtime_deps = []
++    runtime_deps = [runnable_loader]
+     if ctx.executable.loader:
+         runtime_deps.append(ctx.executable.loader)
+     runfiles = ctx.runfiles(runtime_deps, transitive_files = tar_inputs)
+     runfiles = runfiles.merge(ctx.attr.image[DefaultInfo].default_runfiles)
+     runfiles = runfiles.merge(ctx.attr._runfiles.default_runfiles)
++    runfiles = runfiles.merge(util.windows_launcher_runfiles(ctx))
+     if ctx.executable.loader:
+         runfiles = runfiles.merge(ctx.attr.loader.default_runfiles)
+ 
+@@ -244,6 +246,9 @@
+         is_executable = True,
+     )
+ 
++    if util.is_windows_exec(ctx):
++        runnable_loader = create_windows_native_launcher_script(ctx, runnable_loader)
++
+     return [
+         DefaultInfo(
+             runfiles = runfiles,
+--- a/oci/private/load.sh.tpl
++++ b/oci/private/load.sh.tpl
+@@ -33,7 +33,15 @@
+ mtree_contents="${mtree_contents//"$manifest_root"/$manifest_runfiles_prefix}"
+ 
+ 
++# Give each file its real path, since a runfiles manifest can stand in for the runfiles directory.
++mtree="$(mktemp)"
++trap 'rm -f "$mtree"' EXIT
++while IFS= read -r line; do
++  content="$(rlocation "${line##* content=}")"
++  printf '%s content=%s\n' "${line% content=*}" "${content// /\\040}"
++done <<< "$mtree_contents" > "$mtree"
++
+ # A pipeline propagates failures from both processes via pipefail. Bash 3.2
+ # cannot wait for a process substitution, even when its PID is saved in $!.
+-"$TAR" --cd "$RUNFILES_DIR" --create --no-xattr --no-mac-metadata @- <<< "$mtree_contents" |
+-    "$CONTAINER_CLI" load --input /dev/stdin
++"$TAR" --create --no-xattr --no-mac-metadata @- < "$mtree" |
++    "$CONTAINER_CLI" load
+--- a/oci/private/tarball.sh.tpl
++++ b/oci/private/tarball.sh.tpl
+@@ -57,7 +57,7 @@
+ 
+   add_to_tar "${INDEX_FILE_MANIFEST_BLOB_PATH}" "blobs/${INDEX_FILE_MANIFEST_DIGEST}"
+ 
+-  IMAGE_MANIFESTS_DIGESTS=($("${JQ}" -r '.manifests[] | .digest | sub(":"; "/")' "${INDEX_FILE_MANIFEST_BLOB_PATH}"))
++  IMAGE_MANIFESTS_DIGESTS=($("${JQ}" -r '.manifests[] | .digest | sub(":"; "/")' "${INDEX_FILE_MANIFEST_BLOB_PATH}" | "${COREUTILS}" tr -d '\r'))
+ 
+   for IMAGE_MANIFEST_DIGEST in "${IMAGE_MANIFESTS_DIGESTS[@]}"; do
+     IMAGE_MANIFEST_BLOB_PATH="${IMAGE_DIR}/blobs/${IMAGE_MANIFEST_DIGEST}"
+@@ -68,7 +68,7 @@
+     add_to_tar "${CONFIG_BLOB_PATH}" "blobs/${CONFIG_DIGEST}"
+ 
+     LAYER_DIGESTS=$("${JQ}" -r '.layers | map(.digest | sub(":"; "/"))' "${IMAGE_MANIFEST_BLOB_PATH}")
+-    for LAYER_DIGEST in $("${JQ}" -r ".[]" <<< $LAYER_DIGESTS); do
++    for LAYER_DIGEST in $("${JQ}" -r ".[]" <<< $LAYER_DIGESTS | "${COREUTILS}" tr -d '\r'); do
+       add_to_tar "${IMAGE_DIR}/blobs/${LAYER_DIGEST}" blobs/${LAYER_DIGEST}
+     done
+   done
+@@ -94,7 +94,7 @@
+ 
+ add_to_tar "${CONFIG_BLOB_PATH}" "blobs/${CONFIG_DIGEST}"
+ 
+-for LAYER in $(${JQ} -r ".[]" <<< $LAYERS); do
++for LAYER in $(${JQ} -r ".[]" <<< $LAYERS | "${COREUTILS}" tr -d '\r'); do
+   add_to_tar "${IMAGE_DIR}/blobs/${LAYER}" "blobs/${LAYER}.tar.gz"
+ done
+ 

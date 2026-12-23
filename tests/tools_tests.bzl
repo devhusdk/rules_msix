@@ -1,6 +1,7 @@
 """Analysis tests of the tool repositories, with fake archives."""
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
+load("@rules_dx//core:platform_analysistest.bzl", "platform_analysistest", "platform_target_test")
 
 visibility("private")
 
@@ -19,7 +20,7 @@ def _tools_impl(ctx):
     return analysistest.end(env)
 
 def _tools_test(executor):
-    return analysistest.make(
+    return platform_analysistest(
         _tools_impl,
         attrs = {"arch": attr.string(mandatory = True)},
         config_settings = _settings(executor, "@fake_msix_tools//:all"),
@@ -40,12 +41,10 @@ toolchain_user = rule(
     toolchains = [config_common.toolchain_type(_UNREGISTERED, mandatory = False)],
 )
 
-def _unfetched_impl(ctx):
-    env = analysistest.begin(ctx)
-    asserts.equals(env, "none", analysistest.target_under_test(env)[config_common.FeatureFlagInfo].value)
-    return analysistest.end(env)
+def _check_unfetched(env, target):
+    asserts.equals(env, "none", target[config_common.FeatureFlagInfo].value)
 
-unfetched_tools_test = analysistest.make(
-    _unfetched_impl,
+unfetched_tools_test = platform_target_test(
+    _check_unfetched,
     config_settings = _settings("//tests:windows_x86_64", "@unfetchable_msix_tools//:all"),
 )

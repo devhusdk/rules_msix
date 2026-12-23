@@ -1,0 +1,75 @@
+Upstream: bazel-contrib/rules_oci#932
+Why: On a Windows exec platform `oci_push` starts through the launcher that finds its script in the runfiles; the script tags the reference that crane prints instead of one that crane writes to a `mktemp` path, and drops the carriage returns in the `remote_tags` and `repository_file` files (not posted upstream yet; drop when a rules_oci release has it).
+--- a/oci/private/BUILD.bazel
++++ b/oci/private/BUILD.bazel
+@@ -86,6 +86,7 @@
+     ],
+     deps = [
+         "//oci/private:util",
++        "@aspect_bazel_lib//lib:windows_utils",
+     ],
+ )
+ 
+--- a/oci/private/push.bzl
++++ b/oci/private/push.bzl
+@@ -1,6 +1,7 @@
+ "Implementation details for the push rule"
+ 
+ load("@aspect_bazel_lib//lib:paths.bzl", "BASH_RLOCATION_FUNCTION", "to_rlocation_path")
++load("@aspect_bazel_lib//lib:windows_utils.bzl", "create_windows_native_launcher_script")
+ load("//oci/private:util.bzl", "util")
+ 
+ _DOC = """Push an oci_image or oci_image_index to a remote registry.
+@@ -198,7 +199,7 @@
+             fail("`repository` attribute should not contain digest or tag. got: {}".format(ctx.attr.repository))
+ 
+     executable = ctx.actions.declare_file("push_%s.sh" % ctx.label.name)
+-    files = [ctx.file.image]
++    files = [ctx.file.image, executable]
+     substitutions = {
+         "{{BASH_RLOCATION_FUNCTION}}": BASH_RLOCATION_FUNCTION,
+         "{{crane_path}}": to_rlocation_path(ctx, crane.crane_info.binary),
+@@ -230,7 +231,9 @@
+     runfiles = runfiles.merge(ctx.attr._runfiles.default_runfiles)
+     runfiles = runfiles.merge(util.windows_launcher_runfiles(ctx))
+ 
+-    return DefaultInfo(executable = util.maybe_wrap_launcher_for_windows(ctx, executable), runfiles = runfiles)
++    if util.is_windows_exec(ctx):
++        executable = create_windows_native_launcher_script(ctx, executable)
++    return DefaultInfo(executable = executable, runfiles = runfiles)
+ 
+ oci_push_lib = struct(
+     implementation = _impl,
+--- a/oci/private/push.sh.tpl
++++ b/oci/private/push.sh.tpl
+@@ -14,7 +14,7 @@
+ 
+ REPOSITORY=""
+ if [ -f "$REPOSITORY_FILE" ] ; then
+-  REPOSITORY=$(tr -d '\n' < "$REPOSITORY_FILE")
++  REPOSITORY=$(tr -d '\r\n' < "$REPOSITORY_FILE")
+ fi
+ 
+ # set $@ to be FIXED_ARGS+$@
+@@ -67,14 +67,17 @@
+ 
+ DIGEST=$("${JQ}" -r '.manifests[0].digest' "${IMAGE_DIR}/index.json")
+ 
+-REFS=$(mktemp)
+-"${CRANE}" push "${GLOBAL_FLAGS[@]+"${GLOBAL_FLAGS[@]}"}" "${IMAGE_DIR}" "${REPOSITORY}@${DIGEST}" "${ARGS[@]+"${ARGS[@]}"}" --image-refs "${REFS}"
++REF=$("${CRANE}" push "${GLOBAL_FLAGS[@]+"${GLOBAL_FLAGS[@]}"}" "${IMAGE_DIR}" "${REPOSITORY}@${DIGEST}" "${ARGS[@]+"${ARGS[@]}"}")
++echo "${REF}"
+ 
+ for tag in "${TAGS[@]+"${TAGS[@]}"}"
+ do
+-  "${CRANE}" tag "${GLOBAL_FLAGS[@]+"${GLOBAL_FLAGS[@]}"}" $(cat "${REFS}") "${tag}"
++  "${CRANE}" tag "${GLOBAL_FLAGS[@]+"${GLOBAL_FLAGS[@]}"}" "${REF}" "${tag}"
+ done
+ 
+ if [[ -e "${TAGS_FILE:-}" ]]; then
+-  cat "${TAGS_FILE}" | xargs -r -n1 "${CRANE}" tag "${GLOBAL_FLAGS[@]+"${GLOBAL_FLAGS[@]}"}" $(cat "${REFS}")
++  for tag in $(tr -d '\r' < "${TAGS_FILE}")
++  do
++    "${CRANE}" tag "${GLOBAL_FLAGS[@]+"${GLOBAL_FLAGS[@]}"}" "${REF}" "${tag}"
++  done
+ fi
