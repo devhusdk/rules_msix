@@ -23,7 +23,7 @@ include(
 
 git_override(
     module_name = "rules_dx",
-    commit = "48d2f34fc3783e9ce7c521cf5a83a4124d013bda",
+    commit = "c6a4b2d063f0db29895cd8be63ff8c07140868b7",
     remote = "https://github.com/devhusdk/rules_dx.git",
 )
 
